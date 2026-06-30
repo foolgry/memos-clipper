@@ -19,8 +19,6 @@ const DEBUG = true;
 const VISIBILITY_VALUES = ["PRIVATE", "PROTECTED", "PUBLIC"];
 const IMAGE_MENU_ID = "memos-save-image";
 
-setupExtension();
-
 chrome.runtime.onInstalled.addListener(setupExtension);
 chrome.runtime.onStartup?.addListener(setupExtension);
 
@@ -620,7 +618,17 @@ async function contentReady(page = {}) {
   };
 }
 
+// Promise-chain mutex：service worker 唤醒 / 事件并发触发时把刷新操作串行化，
+// 避免多个 create() 在 removeAll() 还没完成时撞到同一个 id。
+let contextMenuRefreshQueue = Promise.resolve();
+
 async function refreshContextMenu() {
+  const next = contextMenuRefreshQueue.then(doRefreshContextMenu, doRefreshContextMenu);
+  contextMenuRefreshQueue = next.catch(() => {});
+  return next;
+}
+
+async function doRefreshContextMenu() {
   try {
     await chrome.contextMenus.removeAll();
   } catch {
