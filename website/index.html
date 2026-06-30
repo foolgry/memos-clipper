@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Memos Clipper — Highlight, clip & save any page to your Memos</title>
+  <meta name="description" content="A Chrome extension that sends highlights, full-page clips, right-click images and X (Twitter) bookmarks directly to your own Memos instance. No servers in the middle." />
+  <link rel="stylesheet" href="assets/style.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%237dd3fc'/%3E%3Cpath d='M9 9h14v3H9zm0 6h14v3H9zm0 6h9v3H9z' fill='%230b0d10'/%3E%3C/svg%3E" />
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="/">
+      <span class="logo">M</span>
+      <span>Memos Clipper</span>
+    </a>
+    <nav class="nav-links">
+      <a href="#features">Features</a>
+      <a href="#how">How it works</a>
+      <a href="#faq">FAQ</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="https://github.com/foolgry/memos-clipper" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- Hero -->
+  <section class="hero">
+    <span class="eyebrow"><span class="dot"></span> MV3 · No build · No tracking</span>
+    <h1>
+      Highlight, clip &amp; save<br/>
+      <span class="grad">any page to your own Memos.</span>
+    </h1>
+    <p class="lead">
+      A lightweight Chrome extension. Select text, press a shortcut, right-click an image,
+      or hit the native bookmark on X &mdash; everything goes straight to <em>your</em>
+      self-hosted Memos instance. Your data never touches our server, because there is none.
+    </p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="https://chromewebstore.google.com/" target="_blank" rel="noopener">
+        Add to Chrome →
+      </a>
+      <a class="btn btn-ghost" href="https://github.com/foolgry/memos-clipper" target="_blank" rel="noopener">
+        View source
+      </a>
+    </div>
+    <div class="meta-row">
+      <span>⌨️ <code>Ctrl+E</code> highlight</span>
+      <span>📄 <code>Ctrl+O</code> clip page</span>
+      <span>🖼️ right-click → save image</span>
+      <span>🐦 native bookmark on X</span>
+    </div>
+
+    <!-- Hero mock -->
+    <div class="mock" aria-hidden="true">
+      <div class="bar">
+        <i></i><i></i><i></i>
+        <span class="addr">x.com/elonmusk/status/123456789</span>
+      </div>
+      <div class="body">
+        <div class="bubble">
+          <div class="handle">Elon Musk (@elonmusk)</div>
+          <div class="body-txt">Saving Twitter was 80% of the reason I bought it.</div>
+          <div class="meta-line">💬 12 &nbsp; 🔁 34 &nbsp; ❤️ 56 &nbsp; 👁 789</div>
+          <div class="tags">#clip/x.com &nbsp; #tweet &nbsp; #tweet/elonmusk</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section class="section" id="features">
+    <h2>Four ways to capture</h2>
+    <p class="sub">Built for the way you actually browse. Everything you save is one self-contained memo, tagged by source.</p>
+    <div class="grid">
+      <div class="card">
+        <div class="ico">🐦</div>
+        <h3>X bookmarks → memo</h3>
+        <p>Click the native bookmark on any tweet. Text, author, quote-tweet, engagement stats and images are sent to Memos in one shot.</p>
+      </div>
+      <div class="card">
+        <div class="ico">✍️</div>
+        <h3>Highlight text</h3>
+        <p>Select any text on any page, hit the floating button (or <code>Ctrl+E</code>), add your note and tags, save as a memo.</p>
+      </div>
+      <div class="card">
+        <div class="ico">📄</div>
+        <h3>Clip full pages</h3>
+        <p>Press <code>Ctrl+O</code> to extract the article body into clean Markdown via Defuddle. Paywalls and sidebars stay behind.</p>
+      </div>
+      <div class="card">
+        <div class="ico">🖼️</div>
+        <h3>Right-click images</h3>
+        <p>Any image, anywhere. Right-click → <em>Save image to Memos</em>. Uploaded as a real Memos attachment.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Privacy callout -->
+  <section class="section">
+    <div class="callout">
+      <div>
+        <h3>The extension has no server. Your data goes exactly one place.</h3>
+        <p>Everything you clip is sent directly from your browser to the Memos host <em>you</em> configured. We don't run an API, a database, analytics, or an ad SDK. The Chrome Web Store listing links to the source code you can read line by line.</p>
+      </div>
+      <div class="points">
+        <div class="pt"><span class="tick">✓</span> Host &amp; access token stay in <code>chrome.storage.local</code> on your machine.</div>
+        <div class="pt"><span class="tick">✓</span> The only outbound requests go to <strong>your</strong> Memos instance.</div>
+        <div class="pt"><span class="tick">✓</span> No telemetry, no crash reporting, no third-party scripts.</div>
+        <div class="pt"><span class="tick">✓</span> Source code is public: <a href="https://github.com/foolgry/memos-clipper">github.com/foolgry/memos-clipper</a>.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section class="section" id="how">
+    <h2>Up and running in 60 seconds</h2>
+    <p class="sub">If you already have a Memos instance, you're three steps away.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="n">1</div>
+        <h3>Get a Memos token</h3>
+        <p>In your Memos → <em>Settings → Access Tokens</em>, create a Personal Access Token. (Memos ≥ 0.22 recommended.)</p>
+      </div>
+      <div class="step">
+        <div class="n">2</div>
+        <h3>Open the side panel</h3>
+        <p>Click the extension icon, paste your <code>Host</code> and <code>Access token</code>, then hit <em>Test</em>.</p>
+      </div>
+      <div class="step">
+        <div class="n">3</div>
+        <h3>Clip something</h3>
+        <p>Select text, press <code>Ctrl+E</code>, right-click an image, or bookmark a tweet. Check your Memos &mdash; it's there.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section" id="faq">
+    <h2>Frequently asked</h2>
+    <div class="faq">
+      <details>
+        <summary>Do I need a server other than my Memos instance?</summary>
+        <p>No. The extension runs entirely in your browser. The only network calls it makes are to the Memos host you configured in settings.</p>
+      </details>
+      <details>
+        <summary>Where are my Memos host and access token stored?</summary>
+        <p>Locally, in <code>chrome.storage.local</code>, on the machine where you installed the extension. They are never transmitted anywhere except to your own Memos instance when making API calls.</p>
+      </details>
+      <details>
+        <summary>Why does it need <code>*://*/*</code> host permission?</summary>
+        <p>Because you can clip from literally any site &mdash; highlights, full-page clips, right-click images, and X bookmarks all need the extension to read page content on the tab you're viewing. The extension does <strong>not</strong> silently read pages; it only acts on an explicit user gesture (selection, shortcut, right-click, or clicking the bookmark).</p>
+      </details>
+      <details>
+        <summary>Does it work on Firefox / Safari / Edge?</summary>
+        <p>It's a Manifest V3 extension; Edge and other Chromium browsers should accept the same build. Firefox and Safari are not currently shipped.</p>
+      </details>
+      <details>
+        <summary>What happens when X changes its DOM?</summary>
+        <p>Tweet extraction depends on X's internal <code>data-testid</code> attributes. If X changes them, extraction may partially fail &mdash; in that case the memo still saves with whatever fields were captured plus the tweet's permanent link. Watch the repo for updates.</p>
+      </details>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>© 2026 Memos Clipper · MIT License</div>
+    <div class="links">
+      <a href="privacy.html">Privacy Policy</a>
+      <a href="terms.html">Terms</a>
+      <a href="https://github.com/foolgry/memos-clipper" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://www.usememos.com/" target="_blank" rel="noopener">Memos</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

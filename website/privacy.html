@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Privacy Policy — Memos Clipper</title>
+  <meta name="description" content="Privacy Policy for the Memos Clipper Chrome extension. The extension has no server; everything you clip goes directly to your own Memos instance." />
+  <link rel="stylesheet" href="assets/style.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%237dd3fc'/%3E%3Cpath d='M9 9h14v3H9zm0 6h14v3H9zm0 6h9v3H9z' fill='%230b0d10'/%3E%3C/svg%3E" />
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="/">
+      <span class="logo">M</span>
+      <span>Memos Clipper</span>
+    </a>
+    <nav class="nav-links">
+      <a href="index.html#features">Features</a>
+      <a href="index.html#faq">FAQ</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="https://github.com/foolgry/memos-clipper" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap legal">
+
+  <div class="lang-switch" id="langSwitch">
+    <button data-lang="en" class="on">English</button>
+    <button data-lang="zh">简体中文</button>
+  </div>
+
+  <!-- ============ EN ============ -->
+  <section data-lang="en" class="on">
+    <h1>Privacy Policy</h1>
+    <div class="updated">Last updated: June 30, 2026</div>
+
+    <p><strong>The short version:</strong> Memos Clipper does not collect, sell, share or analyze your personal data. The extension has no backend server. The only thing it does with the content you capture is send it to the Memos instance <em>you</em> configured.</p>
+
+    <h2>1. Who we are</h2>
+    <p>Memos Clipper ("the extension") is an open-source browser extension licensed under the MIT License. Its source code is public at <a href="https://github.com/foolgry/memos-clipper">github.com/foolgry/memos-clipper</a>. This policy describes how the extension handles data when you use it.</p>
+
+    <h2>2. Data we process</h2>
+    <p>The extension processes the following data, <strong>only when you take an explicit action</strong> (selecting text, pressing a shortcut, right-clicking an image, or clicking X's native bookmark button):</p>
+    <ul>
+      <li><strong>Content you capture</strong> &mdash; selected text, clipped article body, image bytes, and (on x.com) the tweet's text, author, engagement numbers and image URLs. This content is rendered into Markdown and sent to your Memos instance.</li>
+      <li><strong>Your Memos configuration</strong> &mdash; the Memos host URL and a Personal Access Token you paste into the settings panel.</li>
+    </ul>
+    <p>The extension does <strong>not</strong> process your browsing history, cookies, login sessions, payment data, precise location, or any data from pages where you have not taken an explicit capture action.</p>
+
+    <h2>3. Where data is stored</h2>
+    <ul>
+      <li><strong>Memos host &amp; access token</strong> are stored locally on your machine using <code>chrome.storage.local</code>. They never leave your device except when used to call <em>your</em> Memos API.</li>
+      <li><strong>Content you capture</strong> is streamed directly from your browser to your Memos instance and is not persisted anywhere else by the extension.</li>
+      <li>The extension has <strong>no database, no log pipeline, no analytics, no crash reporter, and no advertising SDK</strong>.</li>
+    </ul>
+
+    <h2>4. Where data is transmitted</h2>
+    <p>The only outbound network requests the extension makes are to the Memos host URL you configured (typically <code>https://&lt;your-memos-domain&gt;/api/v1/...</code>). No third-party endpoints are contacted. Specifically:</p>
+    <ul>
+      <li>No analytics or telemetry (no Google Analytics, no Plausible, no PostHog, nothing).</li>
+      <li>No remote configuration server.</li>
+      <li>No update-check server (Chrome's own update mechanism is separate and operated by the browser).</li>
+    </ul>
+
+    <h2>5. Permissions and why each one is required</h2>
+    <p>Chrome requires every permission to be justified. Here is the full list and exactly what each one does in this extension.</p>
+    <table>
+      <thead>
+        <tr><th>Permission</th><th>Why it's needed</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>storage</code><br/><code>unlimitedStorage</code></td>
+          <td>To remember your Memos host and access token between browser sessions, and to cache user preferences (visibility, shortcuts, floating-button toggle). No captured content is stored here.</td>
+        </tr>
+        <tr>
+          <td><code>sidePanel</code></td>
+          <td>To show the settings and quick-edit panel in Chrome's side panel.</td>
+        </tr>
+        <tr>
+          <td><code>contextMenus</code></td>
+          <td>To add the "Save image to Memos" entry to the right-click menu on images.</td>
+        </tr>
+        <tr>
+          <td><code>notifications</code></td>
+          <td>To show a small desktop notification confirming a clip succeeded (or telling you it failed). No notification content is transmitted anywhere.</td>
+        </tr>
+        <tr>
+          <td><code>host_permissions: *://*/*</code></td>
+          <td>Required because you can clip from any website. The extension reads page content only after an explicit user gesture (text selection, shortcut, right-click, or clicking X's bookmark button). It does <strong>not</strong> continuously monitor pages and does not read pages in the background.</td>
+        </tr>
+        <tr>
+          <td>Content script on <code>http://*/*</code>, <code>https://*/*</code></td>
+          <td>This is the same host permission, declared for the content script. It captures your selection, extracts article content, fetches image bytes (in the page context for CORS reasons), and &mdash; on x.com only &mdash; reads the tweet DOM when you click the bookmark.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>6. What happens on X (Twitter)</h2>
+    <p>When you click the native <em>bookmark</em> button on a tweet inside <code>x.com</code>, the extension reads the tweet's DOM (text, author handle, engagement counts, image URLs) from that specific tweet, downloads the tweet's images via the page's own network context, packages everything into Markdown, and sends it to your Memos instance. The extension does <strong>not</strong> read tweets you don't bookmark, does not scroll or auto-capture your timeline, and does not interact with X's API on your behalf.</p>
+
+    <h2>7. Third-party services</h2>
+    <p>Beyond your own Memos instance, the extension contacts <strong>no third-party services</strong>. Your use of X and your Memos instance remains governed by their respective policies:</p>
+    <ul>
+      <li>X / Twitter: <a href="https://twitter.com/en/privacy">twitter.com/en/privacy</a></li>
+      <li>Memos (open-source project): <a href="https://www.usememos.com/">usememos.com</a></li>
+      <li>Cloudflare (only hosts <em>this</em> marketing page, not the extension): <a href="https://www.cloudflare.com/privacypolicy/">cloudflare.com/privacypolicy</a></li>
+    </ul>
+
+    <h2>8. Children's privacy</h2>
+    <p>The extension is not directed at children under 16 and does not knowingly collect any data from anyone.</p>
+
+    <h2>9. Your choices</h2>
+    <ul>
+      <li>You can clear all extension data at any time from <em>chrome://extensions → Memos Clipper → Service worker → Storage</em>, or by removing the extension.</li>
+      <li>You can disable specific features (right-click image saving, the floating selection button) in the extension's settings.</li>
+      <li>Because we hold no data, there is nothing for us to "delete on request" &mdash; everything is already on your own device and in your own Memos.</li>
+    </ul>
+
+    <h2>10. Changes to this policy</h2>
+    <p>Material changes will be reflected by updating the "Last updated" date at the top of this page and committed to the public source repository.</p>
+
+    <h2>11. Contact</h2>
+    <p>For privacy questions or reports, open an issue at <a href="https://github.com/foolgry/memos-clipper/issues">github.com/foolgry/memos-clipper/issues</a>.</p>
+  </section>
+
+  <!-- ============ ZH ============ -->
+  <section data-lang="zh">
+    <h1>隐私政策</h1>
+    <div class="updated">最后更新：2026 年 6 月 30 日</div>
+
+    <p><strong>一句话版本：</strong>本扩展不收集、不售卖、不共享、不分析你的任何个人数据。扩展本身没有后端服务器。它对你所捕获内容的唯一处理，就是发送到<strong>你自己</strong>配置的 Memos 实例。</p>
+
+    <h2>1. 我们是谁</h2>
+    <p>Memos Clipper（以下简称"本扩展"）是一个基于 MIT 协议开源的浏览器扩展，源码公开于 <a href="https://github.com/foolgry/memos-clipper">github.com/foolgry/memos-clipper</a>。本政策说明扩展在使用过程中如何处理数据。</p>
+
+    <h2>2. 我们处理的数据</h2>
+    <p>仅在<strong>你主动操作</strong>时（选中文字、按下快捷键、右键点击图片、或点击 X 自带的收藏按钮），扩展才会处理以下数据：</p>
+    <ul>
+      <li><strong>你捕获的内容</strong>：选中的文字、整页剪藏的正文、图片字节、以及（在 x.com 上）推文的正文、作者、互动数据和图片 URL。这些内容会被渲染为 Markdown 后发送到你的 Memos 实例。</li>
+      <li><strong>你的 Memos 配置</strong>：你粘贴到设置面板的 Memos 地址（Host）和 Personal Access Token。</li>
+    </ul>
+    <p>本扩展<strong>不会</strong>处理你的浏览历史、Cookie、登录会话、支付数据、精确位置，以及任何来自你未主动操作的页面的数据。</p>
+
+    <h2>3. 数据存储在哪里</h2>
+    <ul>
+      <li><strong>Memos 地址和 Access Token</strong> 仅保存在你本机的 <code>chrome.storage.local</code> 中，除调用<strong>你自己的</strong> Memos API 时外不会离开你的设备。</li>
+      <li><strong>你捕获的内容</strong> 从你的浏览器直接流式传输到你的 Memos 实例，扩展不会在其它任何地方持久化这些内容。</li>
+      <li>本扩展<strong>没有数据库、没有日志管道、没有统计 SDK、没有崩溃上报、没有广告 SDK</strong>。</li>
+    </ul>
+
+    <h2>4. 数据传输到哪里</h2>
+    <p>本扩展对外发起的网络请求<strong>只会</strong>指向你配置的 Memos 地址（通常是 <code>https://&lt;你的-memos-域名&gt;/api/v1/...</code>）。不会联系任何第三方端点，具体包括：</p>
+    <ul>
+      <li>没有任何分析或遥测（没有 Google Analytics、Plausible、PostHog，什么都没有）。</li>
+      <li>没有远程配置服务器。</li>
+      <li>没有更新检查服务器（扩展更新由 Chrome 浏览器自身的更新机制负责，与本扩展无关）。</li>
+    </ul>
+
+    <h2>5. 所申请的权限及其必要性</h2>
+    <p>Chrome 商店要求对每一项权限做出说明。下面列出本扩展声明的所有权限及其具体用途。</p>
+    <table>
+      <thead>
+        <tr><th>权限</th><th>用途说明</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>storage</code><br/><code>unlimitedStorage</code></td>
+          <td>用于在浏览器会话之间记住你的 Memos 地址和 Access Token，以及用户偏好（默认可见性、快捷键、浮动按钮开关等）。不会在这里存储任何捕获内容。</td>
+        </tr>
+        <tr>
+          <td><code>sidePanel</code></td>
+          <td>用于在 Chrome 侧边栏中显示设置面板和快速编辑入口。</td>
+        </tr>
+        <tr>
+          <td><code>contextMenus</code></td>
+          <td>用于在图片上注册"Save image to Memos"右键菜单项。</td>
+        </tr>
+        <tr>
+          <td><code>notifications</code></td>
+          <td>用于在剪藏成功（或失败）时弹出系统通知做提示。通知内容不会被传输到任何地方。</td>
+        </tr>
+        <tr>
+          <td><code>host_permissions: *://*/*</code></td>
+          <td>因为你可能在任意网站剪藏内容，所以需要该权限。扩展<strong>仅在你主动操作时</strong>（选中文字、按快捷键、右键点击、或点击 X 收藏按钮）才会读取当前页面内容；不会在后台持续监听或读取页面。</td>
+        </tr>
+        <tr>
+          <td>在 <code>http://*/*</code>、<code>https://*/*</code> 上注入 content script</td>
+          <td>与上面的 host 权限相同，声明给 content script 使用。用于捕获你的选区、提取正文、（因 CORS 限制）在页面上下文中获取图片字节，以及<strong>仅在 x.com 上</strong>当你点击收藏按钮时读取推文 DOM。</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>6. 在 X (Twitter) 上的行为</h2>
+    <p>当你在 <code>x.com</code> 上点击某条推文自带的<strong>收藏</strong>按钮时，本扩展会读取该条推文的 DOM（正文、作者 handle、互动数据、图片 URL），通过页面自身的网络上下文下载图片，将内容打包为 Markdown 并发送到你的 Memos 实例。本扩展<strong>不会</strong>读取你未收藏的推文、不会滚动或自动捕获你的时间线、也不会代替你调用 X 的 API。</p>
+
+    <h2>7. 第三方服务</h2>
+    <p>除你自己的 Memos 实例外，本扩展<strong>不联系任何第三方服务</strong>。你对 X 与 Memos 的使用仍受各自隐私政策约束：</p>
+    <ul>
+      <li>X / Twitter：<a href="https://twitter.com/en/privacy">twitter.com/en/privacy</a></li>
+      <li>Memos（开源项目）：<a href="https://www.usememos.com/">usememos.com</a></li>
+      <li>Cloudflare（仅托管本营销页面，不涉及扩展本身）：<a href="https://www.cloudflare.com/privacypolicy/">cloudflare.com/privacypolicy</a></li>
+    </ul>
+
+    <h2>8. 未成年人隐私</h2>
+    <p>本扩展不面向 16 岁以下的未成年人，不会有意从任何人那里收集数据。</p>
+
+    <h2>9. 你的选择</h2>
+    <ul>
+      <li>你可以随时在 <em>chrome://extensions → Memos Clipper → Service worker → Storage</em> 中清除扩展数据，或直接卸载扩展。</li>
+      <li>你可以在设置中关闭特定功能（图片右键保存、文字浮动按钮等）。</li>
+      <li>由于我们不持有任何数据，因此不存在"应请求删除"的概念——所有数据本就在你自己的设备和 Memos 中。</li>
+    </ul>
+
+    <h2>10. 政策变更</h2>
+    <p>实质性变更会更新本页面顶部"最后更新"日期，并提交到公开的源码仓库。</p>
+
+    <h2>11. 联系方式</h2>
+    <p>如有隐私问题或报告，请在 <a href="https://github.com/foolgry/memos-clipper/issues">github.com/foolgry/memos-clipper/issues</a> 提交 issue。</p>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>© 2026 Memos Clipper · MIT License</div>
+    <div class="links">
+      <a href="privacy.html">Privacy Policy</a>
+      <a href="terms.html">Terms</a>
+      <a href="https://github.com/foolgry/memos-clipper" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://www.usememos.com/" target="_blank" rel="noopener">Memos</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    var sw = document.getElementById('langSwitch');
+    if (!sw) return;
+    sw.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t.tagName !== 'BUTTON') return;
+      var lang = t.getAttribute('data-lang');
+      Array.prototype.forEach.call(sw.querySelectorAll('button'), function (b) {
+        b.classList.toggle('on', b === t);
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('section[data-lang]'), function (s) {
+        s.classList.toggle('on', s.getAttribute('data-lang') === lang);
+      });
+    });
+  })();
+</script>
+
+</body>
+</html>

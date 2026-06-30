@@ -10,6 +10,8 @@
 [![Manifest](https://img.shields.io/badge/Chrome%20Extension-MV3-4285F4.svg)](https://developer.chrome.com/docs/extensions/mv3/intro/)
 [![No Build](https://img.shields.io/badge/build-no%20bundler-6E7681.svg)](scripts/build.mjs)
 
+[Homepage](https://memos-clipper.foolgry.com/) · [Privacy Policy](https://memos-clipper.foolgry.com/privacy.html) · [Terms](https://memos-clipper.foolgry.com/terms.html)
+
 </div>
 
 一个 Chrome 扩展：在任意网页**划线（选中文字）**、**剪藏整页正文**、**右键保存图片**，把内容直接存到你的 [Memos](https://github.com/usememos/memos) 实例。**在 x.com 上，点击推文自带的「收藏」按钮即可把整条推文（正文 / 引用 / 互动数据 / 图片）同步到 Memos。** Memos 是唯一的存储与展示后端。
