@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Memos Clipper — promo small</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+      :root {
+        --paper:    #fbf6e8;
+        --paper-2:  #f3ecda;
+        --ink:      #1a1815;
+        --ink-2:    #5a554c;
+        --line:     #e8e0cf;
+        --line-2:   #d6cdb8;
+        --yellow:   #f5b800;
+        --yellow-2: #fff4cf;
+        --green:    #047857;
+        --green-bg: #dcfce7;
+      }
+      html, body { margin: 0; padding: 0; }
+      body {
+        width: 440px;
+        height: 280px;
+        background:
+          radial-gradient(circle at 90% 10%, rgba(245, 184, 0, 0.18), transparent 50%),
+          var(--paper);
+        color: var(--ink);
+        font-family: 'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        overflow: hidden;
+        position: relative;
+        padding: 28px;
+        box-sizing: border-box;
+      }
+
+      .mark {
+        position: absolute;
+        top: 26px;
+        left: 26px;
+        width: 44px;
+        height: 44px;
+      }
+
+      h1 {
+        margin: 56px 0 0;
+        font-size: 56px;
+        line-height: 0.94;
+        letter-spacing: -0.04em;
+        font-weight: 800;
+      }
+      h1 .accent {
+        font-style: italic;
+        font-weight: 600;
+        color: var(--ink-2);
+      }
+      .underline {
+        position: relative;
+        display: inline-block;
+      }
+      .underline::after {
+        content: '';
+        position: absolute;
+        left: -3px; right: -3px;
+        bottom: 4px;
+        height: 9px;
+        background: var(--yellow);
+        z-index: -1;
+        border-radius: 3px;
+        transform: skewX(-8deg);
+      }
+
+      .lede {
+        margin: 14px 0 0;
+        font-size: 15px;
+        line-height: 1.35;
+        font-weight: 500;
+        color: var(--ink-2);
+        max-width: 220px;
+      }
+
+      .memo {
+        position: absolute;
+        right: -36px;
+        top: 44px;
+        width: 180px;
+        background: #ffffff;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 12px;
+        box-shadow: 0 14px 36px -16px rgba(26, 24, 21, 0.3);
+        transform: rotate(4deg);
+      }
+      .memo .bar {
+        height: 8px;
+        background: var(--ink);
+        opacity: 0.16;
+        border-radius: 2px;
+        margin: 6px 0;
+      }
+      .memo .bar:nth-child(2) { width: 80%; }
+      .memo .bar:nth-child(3) { width: 60%; }
+      .memo .hi {
+        margin-top: 10px;
+        height: 14px;
+        background: var(--yellow);
+        border-radius: 4px;
+        width: 70%;
+      }
+      .memo .tags {
+        margin-top: 10px;
+        display: flex;
+        gap: 4px;
+      }
+      .memo .tag {
+        padding: 2px 6px;
+        border-radius: 999px;
+        background: var(--paper-2);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 9px;
+        font-weight: 600;
+      }
+
+      .badge {
+        position: absolute;
+        bottom: 26px;
+        left: 28px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 10px 5px 8px;
+        border-radius: 999px;
+        background: var(--ink);
+        color: var(--paper);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+      .badge .dot {
+        width: 7px; height: 7px;
+        border-radius: 50%;
+        background: var(--yellow);
+      }
+    </style>
+  </head>
+  <body>
+    <svg class="mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Memos Clipper">
+      <path d="M 22 16 H 86 L 106 36 V 108 a 4 4 0 0 1 -4 4 H 22 a 4 4 0 0 1 -4 -4 V 20 a 4 4 0 0 1 4 -4 Z"
+            fill="#fbf6e8" stroke="#1a1815" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M 86 16 V 36 H 106 Z" fill="#e8e0cf" stroke="#1a1815" stroke-width="4" stroke-linejoin="round"/>
+      <g transform="rotate(-3 64 66)">
+        <rect x="22" y="56" width="80" height="18" rx="3" fill="#f5b800"/>
+      </g>
+    </svg>
+
+    <h1><span class="underline">Memos</span><br><span class="accent">Clipper.</span></h1>
+    <p class="lede">Highlight &middot; clip &middot; save to your own Memos.</p>
+
+    <div class="memo">
+      <div class="bar"></div>
+      <div class="bar"></div>
+      <div class="bar"></div>
+      <div class="hi"></div>
+      <div class="tags">
+        <span class="tag">#clip</span>
+        <span class="tag">#notes</span>
+      </div>
+    </div>
+
+    <span class="badge"><span class="dot"></span>v 0.1</span>
+  </body>
+</html>

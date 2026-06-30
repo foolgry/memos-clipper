@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Screenshot 1 — Highlight to memo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+      :root {
+        --paper:    #fbf6e8;
+        --paper-2:  #f3ecda;
+        --ink:      #1a1815;
+        --ink-2:    #5a554c;
+        --line:     #e8e0cf;
+        --yellow:   #f5b800;
+        --yellow-2: #fff4cf;
+        --blue:     #2563eb;
+        --blue-dark:#1d4ed8;
+        --green:    #047857;
+        --green-bg: #dcfce7;
+        --muted:    #667085;
+      }
+      html, body { margin: 0; padding: 0; }
+      body {
+        width: 1280px;
+        height: 800px;
+        background:
+          radial-gradient(circle at 20% 10%, #ffffff 0%, var(--paper) 60%);
+        color: var(--ink);
+        font-family: 'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        overflow: hidden;
+      }
+      .stage {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 410px;
+        gap: 0;
+        height: 800px;
+      }
+
+      /* ───────── browser ───────── */
+      .browser {
+        position: relative;
+        background: #ffffff;
+        border-right: 1px solid #e5e7eb;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+      .browser-bar {
+        height: 48px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 0 16px;
+        border-bottom: 1px solid #e5e7eb;
+        background: #f8fafc;
+        flex: 0 0 auto;
+      }
+      .traffic { display: flex; gap: 6px; }
+      .traffic span {
+        width: 11px; height: 11px; border-radius: 50%;
+        background: #d1d5db;
+      }
+      .traffic span:nth-child(1) { background: #ef4444; }
+      .traffic span:nth-child(2) { background: #f59e0b; }
+      .traffic span:nth-child(3) { background: #22c55e; }
+      .url-bar {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 28px;
+        padding: 0 12px;
+        border-radius: 999px;
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 11.5px;
+        color: var(--ink-2);
+      }
+      .url-bar .lock {
+        width: 12px; height: 12px;
+        background: #16a34a;
+        -webkit-mask: radial-gradient(circle at 50% 60%, transparent 4px, currentColor 4.5px);
+                mask: radial-gradient(circle at 50% 60%, transparent 4px, currentColor 4.5px);
+      }
+      .browser-body {
+        flex: 1;
+        overflow: hidden;
+        padding: 56px 88px 40px;
+        position: relative;
+        background:
+          linear-gradient(to bottom, #ffffff, #fefcf6);
+      }
+      .article { max-width: 720px; margin: 0 auto; }
+      .article h1 {
+        font-size: 44px;
+        line-height: 1.05;
+        letter-spacing: -0.025em;
+        font-weight: 800;
+        margin: 0 0 14px;
+      }
+      .article .meta {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 13px;
+        color: var(--muted);
+        margin-bottom: 26px;
+      }
+      .article .meta .avatar {
+        width: 26px; height: 26px;
+        border-radius: 50%;
+        background: var(--ink);
+        color: var(--paper);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 12px; font-weight: 700;
+        display: grid; place-items: center;
+      }
+      .article .lede {
+        font-size: 17px;
+        line-height: 1.6;
+        color: var(--ink-2);
+        margin: 0 0 22px;
+      }
+      .article p {
+        font-size: 15.5px;
+        line-height: 1.7;
+        color: #1f2937;
+        margin: 0 0 18px;
+      }
+      .highlight {
+        position: relative;
+        background: var(--yellow-2);
+        border-radius: 4px;
+        padding: 14px 16px;
+        margin: 18px 0;
+        font-size: 15.5px;
+        line-height: 1.7;
+        color: #2c2207;
+        font-weight: 500;
+      }
+      .highlight::before {
+        content: '';
+        position: absolute;
+        left: 0; top: 14px; bottom: 14px;
+        width: 3px;
+        background: var(--yellow);
+        border-radius: 2px;
+      }
+      .end-quote { color: var(--muted); }
+
+      /* ───────── floating ✦ button ───────── */
+      .floater {
+        position: absolute;
+        left: 538px;
+        top: 422px;
+        width: 44px; height: 44px;
+        border-radius: 50%;
+        background: var(--ink);
+        color: var(--yellow);
+        display: grid;
+        place-items: center;
+        font-size: 22px;
+        font-weight: 700;
+        box-shadow:
+          0 1px 0 rgba(255,255,255,0.1) inset,
+          0 6px 18px -4px rgba(26, 24, 21, 0.4),
+          0 14px 28px -10px rgba(26, 24, 21, 0.3);
+        cursor: pointer;
+      }
+      .floater::before, .floater::after {
+        content: '';
+        position: absolute;
+        width: 0; height: 0;
+        border: 6px solid transparent;
+        border-right-color: var(--ink);
+        left: -12px;
+        top: 50%;
+        transform: translateY(-50%);
+      }
+
+      /* ───────── site nav stub ───────── */
+      .navbar {
+        height: 56px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 56px;
+        border-bottom: 1px solid #f3f4f6;
+      }
+      .navbar .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+      .navbar .brand .b {
+        width: 22px; height: 22px;
+        border-radius: 6px;
+        background: var(--ink);
+        color: var(--paper);
+        display: grid; place-items: center;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 12px; font-weight: 700;
+      }
+      .navbar nav { display: flex; gap: 22px; font-size: 13px; color: var(--muted); }
+      .navbar nav strong { color: var(--ink); font-weight: 600; }
+
+      /* ───────── right side panel (matches sidepanel.css) ───────── */
+      .panel {
+        background: #f7f8fb;
+        border-left: 1px solid #d9dee8;
+        display: flex;
+        flex-direction: column;
+        height: 800px;
+      }
+      .panel-top {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 16px 18px 14px;
+        border-bottom: 1px solid var(--line, #d9dee8);
+        background: rgba(255, 255, 255, 0.96);
+      }
+      .panel-top h1 { font-size: 17px; font-weight: 700; margin: 0; }
+      .panel-top .gear {
+        width: 32px; height: 32px;
+        border: 1px solid #d9dee8;
+        border-radius: 6px;
+        background: #ffffff;
+        cursor: pointer;
+        font-size: 15px;
+      }
+      .panel-main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 14px;
+        overflow: hidden;
+      }
+      .pill { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 650; }
+      .pill.live { background: var(--green-bg); color: var(--green); }
+      .pill.gray { background: #eef2ff; color: #3730a3; }
+
+      .card {
+        border: 1px solid #d9dee8;
+        border-radius: 8px;
+        background: #ffffff;
+        padding: 14px;
+        display: flex; flex-direction: column; gap: 10px;
+      }
+      .card .head {
+        display: flex; align-items: center; justify-content: space-between;
+      }
+      .card .head h2 { font-size: 13px; font-weight: 700; margin: 0; }
+
+      .quote-box {
+        max-height: 130px;
+        overflow: hidden;
+        margin: 0;
+        padding: 12px 14px;
+        border-left: 3px solid var(--yellow);
+        border-radius: 6px;
+        background: var(--yellow-2);
+        color: #4b3a05;
+        font-size: 13px; line-height: 1.55;
+      }
+
+      label {
+        display: flex; flex-direction: column; gap: 5px;
+        color: #344054; font-size: 12px; font-weight: 650;
+      }
+      textarea {
+        width: 100%;
+        min-height: 92px;
+        padding: 8px 10px;
+        border: 1px solid #d9dee8;
+        border-radius: 6px;
+        background: #ffffff;
+        font: inherit;
+        resize: none;
+      }
+      textarea:focus { outline: 0; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+
+      .selected-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 4px; }
+      .tag-chip {
+        display: inline-flex; align-items: center; gap: 4px;
+        max-width: 100%;
+        padding: 3px 8px;
+        border: 1px solid #d9dee8;
+        border-radius: 999px;
+        background: #f8fafc;
+        color: #475569;
+        font-size: 11px; font-weight: 650;
+      }
+      .tag-input {
+        width: 100%;
+        height: 30px;
+        padding: 0 10px;
+        border: 1px solid #d9dee8;
+        border-radius: 6px;
+        background: #ffffff;
+        font: inherit;
+      }
+
+      .swatches { display: flex; align-items: center; gap: 10px; }
+      .swatch {
+        width: 26px; height: 26px;
+        border-radius: 50%;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+      }
+      .swatch[data-color="yellow"] { background: var(--yellow); }
+      .swatch[data-color="green"]  { background: #67e8a3; }
+      .swatch[data-color="blue"]   { background: #7dd3fc; }
+      .swatch[data-color="pink"]   { background: #f9a8d4; }
+      .swatch.on { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+      .save-btn {
+        width: 100%; height: 38px;
+        border-radius: 6px;
+        border: 1px solid var(--blue);
+        background: var(--blue);
+        color: #ffffff;
+        font-weight: 700;
+        font-size: 13px;
+        cursor: pointer;
+        box-shadow: 0 1px 2px rgba(37, 99, 235, 0.2);
+      }
+
+      .recent {
+        padding: 12px 14px;
+        border: 1px solid #d9dee8;
+        border-radius: 8px;
+        background: #ffffff;
+        display: flex; flex-direction: column; gap: 8px;
+      }
+      .recent .row {
+        display: flex; align-items: center; justify-content: space-between;
+        font-size: 12px;
+      }
+      .recent .row .meta { color: var(--muted); font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <!-- LEFT: browser with article + selection -->
+      <section class="browser">
+        <div class="browser-bar">
+          <div class="traffic"><span></span><span></span><span></span></div>
+          <div class="url-bar"><span class="lock" style="color:#16a34a;background:currentColor;-webkit-mask:radial-gradient(circle at 50% 60%, transparent 4px, black 4.5px);mask:radial-gradient(circle at 50% 60%, transparent 4px, black 4.5px);border-radius:2px;"></span>blog.example.com / articles / why-i-keep-a-wiki</div>
+          <div style="display:flex;gap:6px;color:#94a3b8;font-size:13px;">&#x2190; &nbsp; &#x2192; &nbsp; &#x21bb;</div>
+        </div>
+        <div class="browser-body">
+          <div class="article">
+            <h1>Why I keep a private wiki instead of bookmarks.</h1>
+            <div class="meta">
+              <span class="avatar">JD</span>
+              <span style="color:var(--ink);font-weight:600;">Jane Doe</span>
+              <span>&middot;</span>
+              <span>April 14, 2026</span>
+              <span>&middot;</span>
+              <span>6 min read</span>
+            </div>
+            <p class="lede">For five years my browser bookmark bar was a graveyard of articles I told myself I'd read again. Every new tab came with a quiet tax &mdash; the unresolved weight of the last one.</p>
+            <p>Bookmarks assume you will return. The honest truth is that almost none of us do. So I started a small experiment: instead of saving links, I save <em>the sentence that made me click save</em>. One sentence, one short note, one tag. Stored in my own Memos instance, available everywhere I already read &mdash; phone, laptop, RSS reader.</p>
+            <div class="highlight">
+              A personal knowledge base only compounds when the cost of writing is near zero and the cost of finding what you wrote is always lower than the cost of searching the open web again. Anything between you and the page is friction you will eventually resent.
+            </div>
+            <p>That sentence is the rule I now judge every note-taking tool against. If a tool makes me think about which folder, which label, which database, which markdown dialect &mdash; it has already lost. The best note is the one you wrote in five seconds and re-find three years later without thinking.</p>
+            <p>Over the next few weeks I'll write about the small pieces this habit needs: <strong>one tap capture</strong>, <strong>domain-tagging by default</strong>, and <strong>no second backend</strong>. None of it is novel. All of it is non-negotiable for me.</p>
+          </div>
+          <div class="floater" aria-label="Save selection">&#10022;</div>
+        </div>
+      </section>
+
+      <!-- RIGHT: Memos Clipper side panel -->
+      <aside class="panel">
+        <header class="panel-top">
+          <div>
+            <h1>Memos Clipper</h1>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px;">blog.example.com / why-i-keep-a-wiki</div>
+          </div>
+          <button class="gear" aria-label="Settings">&#9881;</button>
+        </header>
+
+        <div class="panel-main">
+          <section class="card">
+            <div class="head">
+              <h2>Selection</h2>
+              <span class="pill live">ready</span>
+            </div>
+            <blockquote class="quote-box">
+              &ldquo;A personal knowledge base only compounds when the cost of writing is near zero and the cost of finding what you wrote is always lower than the cost of searching the open web again.&rdquo;
+            </blockquote>
+
+            <label>
+              Note
+              <textarea>Worth restating in my next 1:1 &mdash; this captures why we declined the second index the team wanted to ship last quarter.</textarea>
+            </label>
+
+            <label>
+              Tags
+              <div class="selected-tags">
+                <span class="tag-chip">#clip/blog.example.com <span style="opacity:.5;">&times;</span></span>
+                <span class="tag-chip">#pkm <span style="opacity:.5;">&times;</span></span>
+                <span class="tag-chip">#friction <span style="opacity:.5;">&times;</span></span>
+              </div>
+              <input class="tag-input" placeholder="Add a tag and press Enter" value="">
+            </label>
+
+            <div class="swatches" role="radiogroup" aria-label="Highlight color">
+              <button class="swatch on" data-color="yellow" title="Yellow"></button>
+              <button class="swatch" data-color="green" title="Green"></button>
+              <button class="swatch" data-color="blue" title="Blue"></button>
+              <button class="swatch" data-color="pink" title="Pink"></button>
+              <span style="margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);">Ctrl&nbsp;+&nbsp;E</span>
+            </div>
+
+            <button class="save-btn">Save memo &nbsp;&rarr;</button>
+          </section>
+
+          <section class="recent">
+            <div class="row"><strong style="font-weight:600;">Recent on this page</strong><span class="meta">2</span></div>
+            <div class="row"><span>&ldquo;Bookmarks assume you will return&hellip;&rdquo;</span><span class="meta">2m ago</span></div>
+            <div class="row"><span>&ldquo;The cost of finding&hellip;&rdquo;</span><span class="meta">4m ago</span></div>
+          </section>
+        </div>
+      </aside>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Screenshot 2 — Full-page clip</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+      :root {
+        --paper: #fbf6e8; --paper-2: #f3ecda; --ink: #1a1815; --ink-2: #5a554c;
+        --line: #e8e0cf; --line-2: #d6cdb8; --yellow: #f5b800; --yellow-2: #fff4cf;
+        --blue: #2563eb; --blue-dark: #1d4ed8; --green: #047857; --green-bg: #dcfce7;
+        --muted: #667085;
+      }
+      html, body { margin: 0; padding: 0; }
+      body {
+        width: 1280px; height: 800px;
+        background: radial-gradient(circle at 20% 10%, #ffffff 0%, var(--paper) 60%);
+        color: var(--ink);
+        font-family: 'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        overflow: hidden;
+      }
+      .stage { display: grid; grid-template-columns: minmax(0, 1.05fr) 460px; height: 800px; }
+
+      /* browser */
+      .browser {
+        position: relative;
+        background: #ffffff;
+        border-right: 1px solid #e5e7eb;
+        display: flex; flex-direction: column; min-height: 0;
+      }
+      .browser-bar {
+        height: 48px;
+        display: flex; align-items: center; gap: 14px; padding: 0 16px;
+        border-bottom: 1px solid #e5e7eb;
+        background: #f8fafc;
+        flex: 0 0 auto;
+      }
+      .traffic { display: flex; gap: 6px; }
+      .traffic span { width: 11px; height: 11px; border-radius: 50%; background: #d1d5db; }
+      .traffic span:nth-child(1) { background: #ef4444; }
+      .traffic span:nth-child(2) { background: #f59e0b; }
+      .traffic span:nth-child(3) { background: #22c55e; }
+      .url-bar {
+        flex: 1; display: flex; align-items: center; gap: 8px;
+        height: 28px; padding: 0 12px; border-radius: 999px;
+        background: #ffffff; border: 1px solid #e5e7eb;
+        font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--ink-2);
+      }
+      .browser-body {
+        flex: 1; overflow: hidden; padding: 56px 88px 40px;
+        background: linear-gradient(to bottom, #ffffff, #fefcf6);
+        position: relative;
+      }
+      .article { max-width: 720px; margin: 0 auto; }
+      .article .crumb {
+        font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted);
+        margin-bottom: 14px;
+      }
+      .article h1 {
+        font-size: 40px; line-height: 1.06; letter-spacing: -0.025em;
+        font-weight: 800; margin: 0 0 14px;
+      }
+      .article .meta {
+        display: flex; gap: 10px; align-items: center;
+        font-size: 13px; color: var(--muted); margin-bottom: 24px;
+      }
+      .article .meta .avatar {
+        width: 26px; height: 26px; border-radius: 50%;
+        background: var(--ink); color: var(--paper);
+        font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700;
+        display: grid; place-items: center;
+      }
+      .article p { font-size: 15.5px; line-height: 1.7; color: #1f2937; margin: 0 0 16px; }
+      .article .figure {
+        display: flex; gap: 12px; align-items: center;
+        padding: 16px; background: #fffbeb; border-radius: 8px;
+        font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #6b5a06;
+        margin: 18px 0;
+      }
+      .article .figure .swatch-grid {
+        display: grid; grid-template-columns: repeat(6, 18px); gap: 4px;
+      }
+      .article .figure .swatch-grid span { width: 18px; height: 18px; border-radius: 4px; }
+
+      /* keyboard hint overlay */
+      .kbd {
+        position: absolute;
+        left: 36px;
+        bottom: 28px;
+        display: flex; gap: 8px; align-items: center;
+        padding: 8px 14px;
+        border-radius: 10px;
+        background: var(--ink);
+        color: var(--paper);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 12px;
+        box-shadow: 0 12px 28px -10px rgba(26, 24, 21, 0.4);
+      }
+      .kbd kbd {
+        display: inline-grid; place-items: center;
+        min-width: 22px; padding: 2px 6px;
+        background: rgba(255,255,255,0.1);
+        border: 1px solid rgba(255,255,255,0.18);
+        border-radius: 5px;
+        font: inherit;
+      }
+
+      /* highlight flash on the title (was just clipped) */
+      .clipped-flash {
+        position: absolute;
+        right: 36px;
+        top: 100px;
+        display: flex; align-items: center; gap: 10px;
+        padding: 10px 14px;
+        background: var(--green);
+        color: #ffffff;
+        border-radius: 999px;
+        font-weight: 700;
+        font-size: 12px;
+        box-shadow: 0 8px 20px -6px rgba(4, 120, 87, 0.5);
+        opacity: 0.95;
+      }
+      .clipped-flash .tick {
+        width: 16px; height: 16px; border-radius: 50%;
+        background: rgba(255,255,255,0.18);
+        display: grid; place-items: center;
+        font-size: 11px;
+      }
+
+      /* side panel — saved memo */
+      .panel {
+        background: #f7f8fb; border-left: 1px solid #d9dee8;
+        display: flex; flex-direction: column; height: 800px;
+      }
+      .panel-top {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 16px 18px 14px;
+        border-bottom: 1px solid #d9dee8;
+        background: rgba(255, 255, 255, 0.96);
+      }
+      .panel-top h1 { font-size: 17px; font-weight: 700; margin: 0; }
+      .panel-top .crumb { font-size: 11px; color: var(--muted); margin-top: 2px; }
+      .panel-top .gear {
+        width: 32px; height: 32px;
+        border: 1px solid #d9dee8; border-radius: 6px;
+        background: #ffffff; cursor: pointer; font-size: 15px;
+      }
+      .panel-main {
+        flex: 1; display: flex; flex-direction: column; gap: 14px;
+        padding: 14px; overflow: hidden;
+      }
+
+      .saved-card {
+        border: 1px solid #d9dee8;
+        border-radius: 10px;
+        background: #ffffff;
+        box-shadow: 0 12px 30px -16px rgba(15, 23, 42, 0.18);
+        overflow: hidden;
+        display: flex; flex-direction: column;
+      }
+      .saved-head {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 12px 14px; border-bottom: 1px solid #edf0f6;
+        background: #fdfaf2;
+      }
+      .saved-head .who { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; }
+      .saved-head .badge {
+        padding: 3px 8px; border-radius: 999px;
+        background: var(--green-bg); color: var(--green);
+        font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+      }
+      .saved-body { padding: 16px 16px 4px; }
+      .saved-body h2 {
+        font-size: 22px; line-height: 1.18; letter-spacing: -0.015em;
+        font-weight: 800; margin: 0 0 8px;
+      }
+      .saved-body .src-line {
+        font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--muted);
+        margin-bottom: 14px;
+      }
+      .saved-body p { font-size: 14px; line-height: 1.62; color: #1f2937; margin: 0 0 12px; }
+      .saved-body .md-bar {
+        display: flex; align-items: center; gap: 10px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 12px; color: #4b5563;
+        padding: 10px 12px;
+        background: #f9fafb; border: 1px solid #edf0f6; border-radius: 6px;
+        margin: 10px 0;
+      }
+      .saved-body .md-bar .dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; }
+      .saved-body .md-bar .dot.live { background: var(--green); }
+      .saved-body ul { margin: 0; padding-left: 22px; font-size: 13.5px; line-height: 1.7; color: #1f2937; }
+      .saved-tags {
+        display: flex; flex-wrap: wrap; gap: 6px;
+        padding: 0 16px 14px;
+      }
+      .saved-tag {
+        display: inline-flex; align-items: center; gap: 4px;
+        padding: 3px 8px; border-radius: 999px;
+        background: #f1f5f9; color: #475569;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 11px; font-weight: 600;
+      }
+
+      /* Defuddle activity strip (bottom of panel) */
+      .activity {
+        margin-top: auto;
+        padding: 12px 14px;
+        border: 1px solid #d9dee8;
+        border-radius: 10px;
+        background: #ffffff;
+        display: flex; flex-direction: column; gap: 10px;
+      }
+      .activity .row {
+        display: flex; align-items: center; gap: 10px;
+        font-size: 12px;
+      }
+      .activity .row .glyph {
+        width: 22px; height: 22px;
+        border-radius: 6px;
+        background: var(--ink); color: var(--paper);
+        display: grid; place-items: center;
+        font-size: 12px;
+      }
+      .activity .row .glyph.ok { background: var(--green); }
+      .activity .row .meta { color: var(--muted); margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <!-- LEFT -->
+      <section class="browser">
+        <div class="browser-bar">
+          <div class="traffic"><span></span><span></span><span></span></div>
+          <div class="url-bar">blog.example.com / notes / the-quiet-power-of-small-notes</div>
+          <div style="display:flex;gap:6px;color:#94a3b8;font-size:13px;">&#x2190; &nbsp; &#x2192; &nbsp; &#x21bb;</div>
+        </div>
+        <div class="browser-body">
+          <div class="article">
+            <div class="crumb">notes &middot; essay &middot; 8 min</div>
+            <h1>The quiet power of small, durable notes.</h1>
+            <div class="meta">
+              <span class="avatar">JM</span>
+              <span style="color:var(--ink);font-weight:600;">Jane Mehr</span>
+              <span>&middot;</span>
+              <span>April 14, 2026</span>
+            </div>
+            <p>There is a particular kind of satisfaction in opening a folder of notes you wrote five years ago and finding the exact sentence you needed for today's meeting. The web is great at forgetting; a private notebook should be great at remembering.</p>
+            <p>The cheapest unit of capture is the one your fingers don't have to leave the keyboard for. The cheapest unit of retrieval is the one your eyes don't have to leave the page for. Everything between you and the page is friction you will, eventually, resent.</p>
+            <div class="figure">
+              <div class="swatch-grid" aria-hidden="true">
+                <span style="background:#f5b800"></span><span style="background:#ffd656"></span><span style="background:#fbf6e8;border:1px solid #e8e0cf"></span><span style="background:#1a1815"></span><span style="background:#2563eb"></span><span style="background:#67e8a3"></span>
+                <span style="background:#7dd3fc"></span><span style="background:#f9a8d4"></span><span style="background:#f3ecda"></span><span style="background:#d6cdb8"></span><span style="background:#c2410c"></span><span style="background:#5a554c"></span>
+              </div>
+              <div>Highlight swatches &mdash; a color picker should not be more than one click away.</div>
+            </div>
+            <p>The shape of this practice looks unimpressive on day one. By year three you have a corpus you trust. By year five you cannot imagine working without it.</p>
+          </div>
+
+          <div class="kbd">
+            <span>clip page</span>
+            <kbd>Ctrl</kbd><span>+</span><kbd>O</kbd>
+          </div>
+          <div class="clipped-flash">
+            <span class="tick">&#10003;</span>
+            Clipped &mdash; markdown rendered in Memos
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: panel -->
+      <aside class="panel">
+        <header class="panel-top">
+          <div>
+            <h1>Memos Clipper</h1>
+            <div class="crumb">blog.example.com &middot; full&#8209;page clip</div>
+          </div>
+          <button class="gear" aria-label="Settings">&#9881;</button>
+        </header>
+
+        <div class="panel-main">
+          <article class="saved-card">
+            <div class="saved-head">
+              <span class="who">
+                <span style="width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;">JM</span>
+                jane &middot; <span style="color:var(--muted);font-weight:600;">memos.example</span>
+              </span>
+              <span class="badge">Saved</span>
+            </div>
+            <div class="saved-body">
+              <h2>The quiet power of small, durable notes.</h2>
+              <div class="src-line">source &middot; blog.example.com / notes / the-quiet-power-of-small-notes</div>
+              <p>There is a particular kind of satisfaction in opening a folder of notes you wrote five years ago and finding the exact sentence you needed for today's meeting. The web is great at forgetting; a private notebook should be great at remembering.</p>
+              <div class="md-bar">
+                <span class="dot live"></span> defuddle &middot; markdown extracted &middot; 1,840 chars
+                <span style="margin-left:auto;color:var(--muted);font-size:11px;">readability&nbsp;=&nbsp;clean</span>
+              </div>
+              <ul>
+                <li>The cheapest unit of capture is the one your fingers don't have to leave the keyboard for.</li>
+                <li>The cheapest unit of retrieval is the one your eyes don't have to leave the page for.</li>
+                <li>Everything in between is friction you will eventually resent.</li>
+              </ul>
+              <div class="saved-tags">
+                <span class="saved-tag">#clip/blog.example.com</span>
+                <span class="saved-tag">#notes</span>
+                <span class="saved-tag">#pkm</span>
+                <span class="saved-tag">#essay</span>
+              </div>
+            </div>
+          </article>
+
+          <section class="activity">
+            <div class="row">
+              <span class="glyph ok">&#10003;</span>
+              <span>Extracted page</span>
+              <span class="meta">1.8s</span>
+            </div>
+            <div class="row">
+              <span class="glyph ok">&#10003;</span>
+              <span>Posted to Memos (private)</span>
+              <span class="meta">220ms</span>
+            </div>
+            <div class="row">
+              <span class="glyph">&#9776;</span>
+              <span>Auto&#8209;tagged: <code style="font-family:'JetBrains Mono',monospace;font-size:11px;">#clip/blog.example.com</code></span>
+            </div>
+          </section>
+        </div>
+      </aside>
+    </div>
+  </body>
+</html>

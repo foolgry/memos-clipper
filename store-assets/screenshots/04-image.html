@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Screenshot 4 — Right-click image to Memos</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+      :root {
+        --paper: #fbf6e8; --paper-2: #f3ecda; --ink: #1a1815; --ink-2: #5a554c;
+        --line: #e8e0cf; --line-2: #d6cdb8; --yellow: #f5b800; --yellow-2: #fff4cf;
+        --blue: #2563eb; --green: #047857; --green-bg: #dcfce7;
+        --muted: #667085;
+      }
+      html, body { margin: 0; padding: 0; }
+      body {
+        width: 1280px; height: 800px;
+        background: radial-gradient(circle at 20% 10%, #ffffff 0%, var(--paper) 60%);
+        color: var(--ink);
+        font-family: 'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        overflow: hidden;
+      }
+      .stage { display: grid; grid-template-columns: minmax(0, 1.0fr) 470px; height: 800px; }
+
+      /* browser */
+      .browser {
+        background: #ffffff;
+        border-right: 1px solid #e5e7eb;
+        display: flex; flex-direction: column; min-height: 0;
+        position: relative;
+      }
+      .browser-bar {
+        height: 48px;
+        display: flex; align-items: center; gap: 14px;
+        padding: 0 16px; border-bottom: 1px solid #e5e7eb;
+        background: #f8fafc; flex: 0 0 auto;
+      }
+      .traffic { display: flex; gap: 6px; }
+      .traffic span { width: 11px; height: 11px; border-radius: 50%; background: #d1d5db; }
+      .traffic span:nth-child(1) { background: #ef4444; }
+      .traffic span:nth-child(2) { background: #f59e0b; }
+      .traffic span:nth-child(3) { background: #22c55e; }
+      .url-bar {
+        flex: 1; display: flex; align-items: center; gap: 8px;
+        height: 28px; padding: 0 12px; border-radius: 999px;
+        background: #ffffff; border: 1px solid #e5e7eb;
+        font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--ink-2);
+      }
+
+      .gallery {
+        flex: 1;
+        padding: 36px 48px;
+        overflow: hidden;
+        background: linear-gradient(to bottom, #ffffff, #fefcf6);
+        position: relative;
+      }
+      .gallery h2 {
+        font-size: 13px; font-weight: 700; color: var(--muted);
+        margin: 0 0 16px; letter-spacing: 0.08em; text-transform: uppercase;
+        font-family: 'JetBrains Mono', monospace;
+      }
+      .gallery h1 {
+        font-size: 36px; line-height: 1.06; letter-spacing: -0.02em;
+        font-weight: 800; margin: 0 0 28px; max-width: 720px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+      }
+      .tile {
+        aspect-ratio: 4/3;
+        border-radius: 12px;
+        overflow: hidden;
+        position: relative;
+        box-shadow: 0 6px 16px -8px rgba(15, 23, 42, 0.18);
+      }
+      .tile .meta {
+        position: absolute; left: 10px; bottom: 10px;
+        padding: 4px 8px; border-radius: 6px;
+        background: rgba(26, 24, 21, 0.72);
+        color: #ffffff;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 11px;
+      }
+      .tile .corner {
+        position: absolute; right: 10px; top: 10px;
+        width: 22px; height: 22px; border-radius: 6px;
+        background: rgba(255, 255, 255, 0.86);
+        display: grid; place-items: center;
+        font-size: 13px; font-weight: 700;
+      }
+
+      /* target tile (selected) */
+      .tile.target {
+        outline: 3px solid var(--yellow);
+        outline-offset: 2px;
+      }
+
+      /* context menu */
+      .ctx {
+        position: absolute;
+        left: 332px; top: 282px;
+        min-width: 230px;
+        padding: 6px;
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        box-shadow:
+          0 1px 0 rgba(15, 23, 42, 0.04),
+          0 22px 40px -16px rgba(15, 23, 42, 0.32);
+        font-size: 13px;
+      }
+      .ctx li {
+        list-style: none;
+        display: flex; align-items: center; gap: 10px;
+        padding: 8px 10px;
+        border-radius: 6px;
+        cursor: default;
+      }
+      .ctx li:hover { background: #f3f4f6; }
+      .ctx li.divider {
+        height: 1px; padding: 0; margin: 4px 6px; background: #e5e7eb;
+      }
+      .ctx li ext {
+        margin-left: auto;
+        font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted);
+      }
+      .ctx li.clip {
+        background: #fffbeb;
+        color: #4b3a05;
+        font-weight: 600;
+      }
+      .ctx li.clip .badge {
+        margin-left: auto;
+        padding: 2px 7px; border-radius: 999px;
+        background: var(--yellow);
+        color: var(--ink);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+      }
+      .ctx li .glyph {
+        width: 18px; height: 18px;
+        display: grid; place-items: center;
+        border-radius: 4px;
+        background: #f1f5f9;
+        color: var(--ink);
+        font-size: 11px; font-weight: 700;
+      }
+      .ctx li.clip .glyph { background: var(--yellow); }
+
+      /* ───── right: panel ───── */
+      .panel {
+        background: #f7f8fb; border-left: 1px solid #d9dee8;
+        display: flex; flex-direction: column; height: 800px;
+      }
+      .panel-top {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 16px 18px 14px; border-bottom: 1px solid #d9dee8;
+        background: rgba(255, 255, 255, 0.96);
+      }
+      .panel-top h1 { font-size: 17px; font-weight: 700; margin: 0; }
+      .panel-top .crumb { font-size: 11px; color: var(--muted); margin-top: 2px; }
+      .panel-top .gear {
+        width: 32px; height: 32px;
+        border: 1px solid #d9dee8; border-radius: 6px;
+        background: #ffffff; cursor: pointer; font-size: 15px;
+      }
+      .panel-main {
+        flex: 1; display: flex; flex-direction: column; gap: 14px;
+        padding: 14px; overflow: hidden;
+      }
+
+      .memo {
+        border: 1px solid #d9dee8;
+        border-radius: 12px;
+        background: #ffffff;
+        box-shadow: 0 16px 40px -20px rgba(15, 23, 42, 0.2);
+        overflow: hidden;
+        display: flex; flex-direction: column;
+      }
+      .memo-head {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 12px 16px; border-bottom: 1px solid #edf0f6;
+        background: #fdfaf2;
+      }
+      .memo-head .who {
+        display: inline-flex; align-items: center; gap: 10px;
+        font-size: 14px; font-weight: 700;
+      }
+      .memo-head .badge {
+        padding: 3px 8px; border-radius: 999px;
+        background: var(--green-bg); color: var(--green);
+        font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+      }
+      .memo-body { padding: 16px; }
+      .memo-body .attrib {
+        font-size: 17px; line-height: 1.25; margin: 0 0 6px;
+        font-weight: 800;
+      }
+      .memo-body .attrib .sub {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 12px; color: var(--muted); font-weight: 600;
+      }
+      .memo-body p {
+        font-size: 14px; line-height: 1.62; color: #1f2937; margin: 10px 0;
+      }
+      .memo-img {
+        width: 100%;
+        height: 180px;
+        border-radius: 10px;
+        margin: 12px 0 14px;
+      }
+      .memo-src {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 11.5px; color: var(--blue);
+        margin-bottom: 12px;
+      }
+      .memo-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+      .memo-tag {
+        padding: 3px 8px; border-radius: 999px;
+        background: #f1f5f9; color: #475569;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 11px; font-weight: 600;
+      }
+
+      .settings-card {
+        padding: 12px 14px;
+        border: 1px solid #d9dee8;
+        border-radius: 10px;
+        background: #ffffff;
+        display: flex; flex-direction: column; gap: 8px;
+      }
+      .settings-card .row {
+        display: flex; align-items: center; gap: 10px;
+        font-size: 12.5px;
+      }
+      .switch {
+        position: relative;
+        width: 32px; height: 18px;
+        background: var(--ink);
+        border-radius: 999px;
+        flex: 0 0 auto;
+      }
+      .switch::after {
+        content: ''; position: absolute;
+        width: 14px; height: 14px; border-radius: 50%;
+        background: var(--yellow);
+        right: 2px; top: 2px;
+      }
+      .settings-card .meta {
+        margin-left: auto; font-family: 'JetBrains Mono', monospace;
+        font-size: 11px; color: var(--muted);
+      }
+
+      .progress {
+        margin-top: auto;
+        padding: 12px 14px;
+        border: 1px solid #d9dee8;
+        border-radius: 10px;
+        background: #ffffff;
+      }
+      .progress .row {
+        display: flex; align-items: center; justify-content: space-between;
+        font-size: 12px; margin-bottom: 8px;
+      }
+      .progress .bar {
+        position: relative;
+        height: 6px; border-radius: 3px;
+        background: #f1f5f9; overflow: hidden;
+      }
+      .progress .bar::after {
+        content: '';
+        position: absolute; left: 0; top: 0; bottom: 0;
+        width: 100%;
+        background: linear-gradient(to right, var(--yellow), #ffd656);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <section class="browser">
+        <div class="browser-bar">
+          <div class="traffic"><span></span><span></span><span></span></div>
+          <div class="url-bar">studio.example.com / works / spring-collection</div>
+          <div style="display:flex;gap:6px;color:#94a3b8;font-size:13px;">&#x2190; &nbsp; &#x2192; &nbsp; &#x21bb;</div>
+        </div>
+        <div class="gallery">
+          <h2>studio &middot; spring collection &middot; 2026</h2>
+          <h1>Right&#8209;click any image. Skip the &ldquo;save, then upload, then tag&rdquo; dance.</h1>
+          <div class="grid">
+            <div class="tile" style="background:radial-gradient(circle at 30% 30%, #fbf6e8, #d6cdb8);">
+              <div class="meta">01 &middot; linen field</div>
+              <div class="corner">&#x270E;</div>
+            </div>
+            <div class="tile target" style="background:linear-gradient(135deg,#1a1815 0%, #5a554c 60%, #d6cdb8 100%);">
+              <div class="meta" style="background:rgba(245,184,0,0.92);color:#1a1815;">02 &middot; ink paper</div>
+              <div class="corner" style="background:var(--yellow);">&#x2713;</div>
+            </div>
+            <div class="tile" style="background:linear-gradient(135deg,#ffd656 0%, #f5b800 100%);">
+              <div class="meta">03 &middot; marigold</div>
+              <div class="corner">&#x270E;</div>
+            </div>
+            <div class="tile" style="background:radial-gradient(circle at 70% 20%, #67e8a3, #047857);">
+              <div class="meta">04 &middot; still leaf</div>
+              <div class="corner">&#x270E;</div>
+            </div>
+            <div class="tile" style="background:linear-gradient(135deg,#7dd3fc 0%, #2563eb 100%);">
+              <div class="meta">05 &middot; rain</div>
+              <div class="corner">&#x270E;</div>
+            </div>
+            <div class="tile" style="background:radial-gradient(circle at 50% 40%, #f9a8d4, #c2410c);">
+              <div class="meta">06 &middot; sunset</div>
+              <div class="corner">&#x270E;</div>
+            </div>
+          </div>
+
+          <ul class="ctx" aria-label="Context menu">
+            <li><span class="glyph">&#x21AA;</span> Back <ext>&#x2326;</ext></li>
+            <li><span class="glyph">&#x21BB;</span> Reload <ext>&#x21E7;&#x21BB;</ext></li>
+            <li class="divider"></li>
+            <li><span class="glyph">&#x2398;</span> Save image as&hellip; <ext>&#x21E7;&#x2318;S</ext></li>
+            <li><span class="glyph">&#x2398;</span> Copy image <ext>&#x21E7;&#x2318;C</ext></li>
+            <li><span class="glyph">&#x2398;</span> Open image in new tab</li>
+            <li class="divider"></li>
+            <li class="clip">
+              <span class="glyph">&#x2726;</span>
+              Save image to Memos
+              <span class="badge">new</span>
+            </li>
+            <li class="divider"></li>
+            <li><span class="glyph">&#x2327;</span> Inspect <ext>&#x2326;&#x2318;I</ext></li>
+          </ul>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <header class="panel-top">
+          <div>
+            <h1>Memos Clipper</h1>
+            <div class="crumb">studio.example.com &middot; image attachment</div>
+          </div>
+          <button class="gear">&#9881;</button>
+        </header>
+
+        <div class="panel-main">
+          <section class="settings-card">
+            <div class="row">
+              <span class="switch"></span>
+              <strong style="font-weight:600;">Right&#8209;click images to save</strong>
+              <span class="meta">enabled</span>
+            </div>
+            <div class="row">
+              <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);">
+                adds &ldquo;Save image to Memos&rdquo; to the image context menu
+              </span>
+            </div>
+          </section>
+
+          <article class="memo">
+            <div class="memo-head">
+              <span class="who">
+                <span style="width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;">JD</span>
+                jane &middot; memos.example
+              </span>
+              <span class="badge">Saved</span>
+            </div>
+            <div class="memo-body">
+              <div class="attrib">
+                ink paper <span class="sub">&middot; 02 &middot; spring collection</span>
+              </div>
+              <div class="memo-img" style="background:linear-gradient(135deg,#1a1815 0%, #5a554c 60%, #d6cdb8 100%);"></div>
+              <p>Composition I keep coming back to &mdash; the way the ink dissolves into paper grain under direct light. Pair with the linens for the lookbook opener.</p>
+              <div class="memo-src">studio.example.com / works / spring-collection &nbsp;&rarr; /feed</div>
+              <div class="memo-tags">
+                <span class="memo-tag">#clip/studio.example.com</span>
+                <span class="memo-tag">#reference</span>
+                <span class="memo-tag">#lookbook</span>
+                <span class="memo-tag">#attachment</span>
+              </div>
+            </div>
+          </article>
+
+          <section class="progress">
+            <div class="row">
+              <strong style="font-weight:600;">Uploading attachment</strong>
+              <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);">2.4 MB &middot; jpeg</span>
+            </div>
+            <div class="bar"></div>
+          </section>
+        </div>
+      </aside>
+    </div>
+  </body>
+</html>
