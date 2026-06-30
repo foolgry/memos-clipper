@@ -1,0 +1,53 @@
+{
+  "manifest_version": 3,
+  "name": "Memos Clipper",
+  "description": "Highlight, clip pages and save images from any web page directly to your Memos instance.",
+  "version": "0.1.0",
+  "action": {
+    "default_title": "Memos Clipper"
+  },
+  "permissions": [
+    "sidePanel",
+    "storage",
+    "unlimitedStorage",
+    "contextMenus",
+    "notifications"
+  ],
+  "host_permissions": [
+    "*://*/*"
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "content/content-style.css"
+      ],
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ]
+    }
+  ],
+  "background": {
+    "service_worker": "background/service-worker.js",
+    "type": "module"
+  },
+  "side_panel": {
+    "default_path": "sidepanel/sidepanel.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "css": [
+        "content/content-style.css"
+      ],
+      "js": [
+        "vendor/defuddle/defuddle.full.js",
+        "content/content-script.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Memos Clipper</title>
+    <link rel="stylesheet" href="sidepanel.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <h1>Memos Clipper</h1>
+        <p id="page-title">No page connected</p>
+      </div>
+      <button id="settings-toggle" class="icon-button" type="button" title="Settings" aria-label="Settings" aria-expanded="false">⚙</button>
+    </header>
+
+    <main>
+      <section id="status" class="status" aria-live="polite"></section>
+
+      <section id="settings-panel" class="panel" hidden>
+        <div class="section-heading">
+          <h2>Memos</h2>
+          <span id="settings-state" class="pill">Not connected</span>
+        </div>
+
+        <label>
+          Host
+          <input id="host" type="text" spellcheck="false" placeholder="https://memos.example.com">
+        </label>
+
+        <label>
+          Access token
+          <input id="token" type="password" autocomplete="new-password" data-1p-ignore="true" data-lpignore="true" placeholder="Create one in Memos → Settings → Access Tokens">
+        </label>
+
+        <label>
+          Default visibility
+          <select id="visibility">
+            <option value="PRIVATE">Private</option>
+            <option value="PROTECTED">Workspace</option>
+            <option value="PUBLIC">Public</option>
+          </select>
+        </label>
+
+        <label class="checkbox-label">
+          <input id="enable-save-image" type="checkbox">
+          Right-click images to save
+        </label>
+
+        <label class="checkbox-label">
+          <input id="show-selection-toolbar" type="checkbox">
+          Show floating button on selection
+        </label>
+
+        <label>
+          Highlight shortcut
+          <input id="activation-shortcut" type="text" spellcheck="false" placeholder="Ctrl+E">
+        </label>
+
+        <label>
+          Clip shortcut
+          <input id="clip-shortcut" type="text" spellcheck="false" placeholder="Ctrl+O">
+        </label>
+
+        <div class="button-row">
+          <button id="save-settings" class="primary" type="button">Save</button>
+          <button id="test-settings" type="button">Test</button>
+        </div>
+      </section>
+
+      <section id="selection-panel" class="panel" hidden>
+        <div class="section-heading">
+          <h2>Selection</h2>
+          <span id="draft-state" class="pill">Empty</span>
+        </div>
+
+        <blockquote id="quote" class="quote">No selection captured.</blockquote>
+
+        <label>
+          Note
+          <textarea id="note" rows="5" placeholder="Write a note"></textarea>
+        </label>
+
+        <label>
+          Tags
+          <div class="tag-picker">
+            <div id="selected-tags" class="selected-tags"></div>
+            <input id="tags" type="text" spellcheck="false" autocomplete="off" placeholder="Add tag">
+            <div id="recent-tags" class="recent-tags" hidden></div>
+          </div>
+        </label>
+
+        <div class="color-row" role="radiogroup" aria-label="Highlight color">
+          <button class="swatch is-selected" type="button" data-color="yellow" title="Yellow" aria-label="Yellow"></button>
+          <button class="swatch" type="button" data-color="green" title="Green" aria-label="Green"></button>
+          <button class="swatch" type="button" data-color="blue" title="Blue" aria-label="Blue"></button>
+          <button class="swatch" type="button" data-color="pink" title="Pink" aria-label="Pink"></button>
+        </div>
+
+        <button id="save-annotation" class="primary full-width" type="button" disabled>Save memo</button>
+      </section>
+    </main>
+
+    <script src="sidepanel.js"></script>
+  </body>
+</html>
