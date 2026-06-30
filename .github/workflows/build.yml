@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -27,16 +27,21 @@ jobs:
       - name: Rename artifact by date
         id: rename
         run: |
-          # UTC 日期 + 时分，避免同日多次推送覆盖
           STAMP=$(date -u +"%Y%m%d-%H%M")
           ARTIFACT="memos-chrome-${STAMP}.zip"
+          TAG="build-${STAMP}"
           mv dist/memos-chrome-v*.zip "$ARTIFACT"
-          echo "name=$ARTIFACT" >> "$GITHUB_OUTPUT"
-          echo "Renamed to $ARTIFACT"
+          echo "stamp=$STAMP" >> "$GITHUB_OUTPUT"
+          echo "artifact=$ARTIFACT" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Renamed to $ARTIFACT (tag=$TAG)"
 
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: ${{ steps.rename.outputs.name }}
-          path: ${{ steps.rename.outputs.name }}
-          retention-days: 30
+          tag_name: ${{ steps.rename.outputs.tag }}
+          name: Build ${{ steps.rename.outputs.stamp }}
+          generate_release_notes: true
+          files: ${{ steps.rename.outputs.artifact }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
