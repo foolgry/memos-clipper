@@ -1,0 +1,42 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Build extension
+        run: node scripts/build.mjs chrome
+
+      - name: Rename artifact by date
+        id: rename
+        run: |
+          # UTC 日期 + 时分，避免同日多次推送覆盖
+          STAMP=$(date -u +"%Y%m%d-%H%M")
+          ARTIFACT="memos-chrome-${STAMP}.zip"
+          mv dist/memos-chrome-v*.zip "$ARTIFACT"
+          echo "name=$ARTIFACT" >> "$GITHUB_OUTPUT"
+          echo "Renamed to $ARTIFACT"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.rename.outputs.name }}
+          path: ${{ steps.rename.outputs.name }}
+          retention-days: 30
