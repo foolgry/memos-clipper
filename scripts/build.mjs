@@ -22,6 +22,8 @@ for (const file of packageFiles()) {
   await copyFileToPackage(file, packageDir);
 }
 
+await copyIconsToPackage(packageDir);
+
 const manifest = JSON.parse(await readJson("manifest.json"));
 manifest.version = version;
 await writeFile(join(packageDir, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
@@ -40,6 +42,19 @@ function packageFiles() {
     "sidepanel/sidepanel.js",
     "vendor/defuddle/defuddle.full.js"
   ];
+}
+
+async function copyIconsToPackage(packageDir) {
+  const iconSrcDir = join(repoRoot, "dist", "store-assets");
+  const iconDstDir = join(packageDir, "store-assets");
+  if (!existsSync(iconSrcDir)) {
+    throw new Error(`Icon PNGs missing: run \`pnpm build:assets\` first to generate ${iconSrcDir}`);
+  }
+  await mkdir(iconDstDir, { recursive: true });
+  for (const size of [16, 32, 48, 128]) {
+    const name = `icon-${size}.png`;
+    await cp(join(iconSrcDir, name), join(iconDstDir, name));
+  }
 }
 
 async function copyFileToPackage(file, packageDir) {

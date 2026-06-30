@@ -12,13 +12,16 @@ const OUT = resolve(ROOT, 'dist', 'store-assets');
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
 const TARGETS = [
-  { src: 'icon.html',                  out: 'icon-128.png',          w: 128,  h: 128  },
-  { src: 'promo-large.html',           out: 'promo-large-1400.png',  w: 1400, h: 560  },
-  { src: 'promo-small.html',           out: 'promo-small-440.png',   w: 440,  h: 280  },
-  { src: 'screenshots/01-highlight.html', out: 'screenshot-1-highlight-1280.png', w: 1280, h: 800 },
-  { src: 'screenshots/02-clip.html',      out: 'screenshot-2-clip-1280.png',      w: 1280, h: 800 },
-  { src: 'screenshots/03-tweet.html',     out: 'screenshot-3-tweet-1280.png',     w: 1280, h: 800 },
-  { src: 'screenshots/04-image.html',     out: 'screenshot-4-image-1280.png',     w: 1280, h: 800 },
+  { src: 'icon.html',                      out: 'icon-16.png',                       w: 16,   h: 16   },
+  { src: 'icon.html',                      out: 'icon-32.png',                       w: 32,   h: 32   },
+  { src: 'icon.html',                      out: 'icon-48.png',                       w: 48,   h: 48   },
+  { src: 'icon.html',                      out: 'icon-128.png',                      w: 128,  h: 128  },
+  { src: 'promo-large.html',               out: 'promo-large-1400.png',              w: 1400, h: 560  },
+  { src: 'promo-small.html',               out: 'promo-small-440.png',               w: 440,  h: 280  },
+  { src: 'screenshots/01-highlight.html',  out: 'screenshot-1-highlight-1280.png',   w: 1280, h: 800 },
+  { src: 'screenshots/02-clip.html',       out: 'screenshot-2-clip-1280.png',        w: 1280, h: 800 },
+  { src: 'screenshots/03-tweet.html',      out: 'screenshot-3-tweet-1280.png',       w: 1280, h: 800 },
+  { src: 'screenshots/04-image.html',      out: 'screenshot-4-image-1280.png',       w: 1280, h: 800 },
 ];
 
 function fmtBytes(n) {
