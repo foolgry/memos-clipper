@@ -25,6 +25,7 @@ Desktop.ini
 # Editor / IDE
 .vscode/
 .idea/
+.zcode/
 *.swp
 *.swo
 *~

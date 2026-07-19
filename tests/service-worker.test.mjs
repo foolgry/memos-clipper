@@ -35,7 +35,7 @@ test("renderMemoMarkdown: quote + note + source + tags", () => {
   assert.match(md, /^> Hello world$/m);
   assert.match(md, /my thought/);
   assert.match(md, /\[A Post\]\(https:\/\/example\.com\/post\)/);
-  assert.match(md, /#clip\/example\.com/);
+  assert.match(md, /#clip\/example-com/);
   assert.match(md, /#color\/yellow/);
   assert.match(md, /#reading/);
   assert.match(md, /#web/);
@@ -64,14 +64,14 @@ test("renderClippingMarkdown: title + source + body + tags", () => {
   assert.match(md, /Source: \[Article\]\(https:\/\/blog\.example\.com\/article\)/);
   assert.match(md, /Author: Jane/);
   assert.match(md, /Body text\./);
-  assert.match(md, /#clip\/blog\.example\.com/);
+  assert.match(md, /#clip\/blog-example-com/);
   assert.match(md, /#clipping/);
 });
 
 test("renderImageMemoMarkdown: source link + image tag", () => {
   const md = api.renderImageMemoMarkdown({ pageUrl: "https://example.com/page", pageTitle: "Page" });
   assert.match(md, /\[Page\]\(https:\/\/example\.com\/page\)/);
-  assert.match(md, /#clip\/example\.com/);
+  assert.match(md, /#clip\/example-com/);
   assert.match(md, /#image/);
 });
 
@@ -87,7 +87,7 @@ test("renderTweetMarkdown: author + text + metrics + source + tags", () => {
   assert.match(md, /Hello world/);
   assert.match(md, /💬 12\s+🔁 34\s+❤️ 56\s+👁 789/);
   assert.match(md, /🔗 \[Source\]\(https:\/\/x\.com\/elonmusk\/status\/123\)/);
-  assert.match(md, /#clip\/x\.com/);
+  assert.match(md, /#clip\/x-com/);
   assert.match(md, /#tweet/);
   assert.match(md, /#tweet\/elonmusk/);
 });
@@ -126,9 +126,66 @@ test("normalizeTags: strips leading #, dedupes case-insensitively", () => {
   assert.deepEqual(api.normalizeTags("a, b,c"), ["a", "b", "c"]);
 });
 
-test("safeTag: lowercases and replaces invalid chars", () => {
-  assert.equal(api.safeTag("Example.COM:8080"), "example.com-8080");
+test("safeTag: lowercases and replaces dots/invalid chars", () => {
+  // `.` 必须替换成 `-`，否则 Memos 服务端会在第一个 `.` 处截断标签。
+  assert.equal(api.safeTag("Example.COM:8080"), "example-com-8080");
+  assert.equal(api.safeTag("www.baidu.com"), "www-baidu-com");
   assert.equal(api.safeTag(""), "unknown");
+});
+
+test("extractClippingImageUrls: collects http(s) urls, dedupes, keeps real data:", () => {
+  const md = [
+    "intro",
+    "![a](https://cdn.example.com/a.png)",
+    "![b](https://cdn.example.com/b.jpg)",
+    "same again ![a2](https://cdn.example.com/a.png)",
+    "![data](data:image/png;base64,iVBORw0KGgo=)",
+    "![c](https://cdn.example.com/c.gif)"
+  ].join("\n");
+  const urls = api.extractClippingImageUrls(md);
+  assert.deepEqual(urls, [
+    "https://cdn.example.com/a.png",
+    "https://cdn.example.com/b.jpg",
+    "data:image/png;base64,iVBORw0KGgo=",
+    "https://cdn.example.com/c.gif"
+  ]);
+});
+
+test("extractClippingImageUrls: skips 1x1 transparent svg/gif placeholders", () => {
+  // 微信公众号懒加载占位符的真实样本：1×1 透明 SVG。
+  const wechatPlaceholder =
+    "data:image/svg+xml,%3Csvg%20width='1px'%20height='1px'%20viewBox='0%200%201%201'%3E%3C/svg%3E";
+  const md = `![占位](${wechatPlaceholder})\n![real](https://mmbiz.qpic.cn/mmbiz_jpg/xxx/640?wx_fmt=jpeg)`;
+  const urls = api.extractClippingImageUrls(md);
+  // 只剩真实图，占位符被过滤。
+  assert.deepEqual(urls, ["https://mmbiz.qpic.cn/mmbiz_jpg/xxx/640?wx_fmt=jpeg"]);
+});
+
+test("extractClippingImageUrls: returns empty when no images", () => {
+  assert.deepEqual(api.extractClippingImageUrls("just text, no images here"), []);
+});
+
+test("replaceClippingImageUrls: swaps matched urls, leaves others untouched", () => {
+  const md = "![a](https://cdn.example.com/a.png) and ![b](https://cdn.example.com/b.jpg)";
+  const urlMap = {
+    "https://cdn.example.com/a.png": "/file/attachments/u1/a.png"
+  };
+  const out = api.replaceClippingImageUrls(md, urlMap);
+  assert.match(out, /!\[a\]\(\/file\/attachments\/u1\/a\.png\)/);
+  assert.match(out, /!\[b\]\(https:\/\/cdn\.example\.com\/b\.jpg\)/);
+});
+
+test("replaceClippingImageUrls: replaces all occurrences of same url", () => {
+  const md = "![a](https://x.com/a.png) ![a2](https://x.com/a.png)";
+  const urlMap = { "https://x.com/a.png": "/file/attachments/u1/a.png" };
+  const out = api.replaceClippingImageUrls(md, urlMap);
+  assert.equal((out.match(/\/file\/attachments\/u1\/a\.png/g) || []).length, 2);
+});
+
+test("replaceClippingImageUrls: returns input unchanged when map empty", () => {
+  const md = "![a](https://x.com/a.png)";
+  assert.equal(api.replaceClippingImageUrls(md, {}), md);
+  assert.equal(api.replaceClippingImageUrls(md, null), md);
 });
 
 test("dataUrlToBlob: decodes base64 png to correct bytes and type", async () => {

@@ -55,13 +55,6 @@
       return false;
     }
 
-    if (message?.type === "FETCH_IMAGE_DATA") {
-      fetchImageData(message.srcUrl)
-        .then((result) => sendResponse({ ok: true, ...result }))
-        .catch((error) => sendResponse({ ok: false, error: error?.message || String(error) }));
-      return true;
-    }
-
     return false;
   });
 
@@ -707,6 +700,10 @@
     }
 
     const doc = new DOMParser().parseFromString(document.documentElement.outerHTML, "text/html");
+    // 图片懒加载 normalize：微信、知乎、掘金等站点把真实 URL 放在 data-* 属性里，
+    // 初始 src 是 1×1 透明占位符。不处理的话 Defuddle 会把占位符当成图片，
+    // 正文里就会塞进一长串 data:image/svg+xml,... 的占位符文本。
+    normalizeLazyImages(doc);
     const result = new DefuddleClass(doc, {
       url: location.href,
       markdown: true,
@@ -733,6 +730,36 @@
     return String(value || "")
       .replace(/\n{4,}/g, "\n\n\n")
       .trim();
+  }
+
+  // 把懒加载图片的真实 URL 从 data-* 属性同步回 src。
+  // 微信用 data-src，知乎/掘金/头条等也常用 data-src / data-original / data-lazy-src。
+  // 占位符 src（1×1 透明 SVG/GIF 的 data URL）一并清掉，避免泄露进正文 markdown。
+  const LAZY_SRC_ATTRS = ["data-src", "data-original", "data-lazy-src", "data-actualsrc", "data-img"];
+  const PLACEHOLDER_SRC_RE = /^data:image\/(svg\+xml|gif|png);/i;
+
+  function normalizeLazyImages(root) {
+    const imgs = root.querySelectorAll ? root.querySelectorAll("img") : [];
+    imgs.forEach((img) => {
+      // 找第一个有 http(s) 真实 URL 的懒加载属性。
+      let realSrc = "";
+      for (const attr of LAZY_SRC_ATTRS) {
+        const v = img.getAttribute(attr);
+        if (v && /^https?:\/\//i.test(v)) {
+          realSrc = v;
+          break;
+        }
+      }
+      if (realSrc) {
+        img.setAttribute("src", realSrc);
+        return;
+      }
+      // 没有真实 URL，但 src 是占位符——清掉，避免占位符泄露。
+      const cur = img.getAttribute("src") || "";
+      if (PLACEHOLDER_SRC_RE.test(cur)) {
+        img.removeAttribute("src");
+      }
+    });
   }
 
   // ---------------------------------------------------------------------------

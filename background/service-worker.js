@@ -317,6 +317,64 @@ function dataUrlToBlob(dataUrl) {
   return new Blob([decodeURIComponent(data)], { type });
 }
 
+const MAX_IMAGE_BYTES = 15 * 1024 * 1024; // 15MB，与 content-script 一致
+const MAX_CLIPPING_IMAGES = 30; // 单篇剪藏最多本地化的图片数，超出部分保留原 URL
+
+// 在 service worker 里下载图片。
+// 关键：SW 的 fetch 走 host_permissions（*://*/*），可以无视 CORS 和防盗链，
+// 而 content script 里的 fetch 受页面同源策略约束、跨域图片会被拦死。
+async function downloadImageAsBlob(url) {
+  if (!url) {
+    throw new Error("No image URL.");
+  }
+
+  // data: URL 直接解析，不走网络。
+  if (url.startsWith("data:")) {
+    const blob = dataUrlToBlob(url);
+    if (!blob || !blob.size) {
+      throw new Error("The image is empty.");
+    }
+    if (blob.size > MAX_IMAGE_BYTES) {
+      throw new Error("The image is too large (max 15MB).");
+    }
+    return { blob, type: blob.type, filename: imageFilenameFromUrl("", blob.type) };
+  }
+
+  // blob: URL 绑定在页面文档上，SW 里 fetch 不到——交给调用方兜底（保留原 URL）。
+  if (url.startsWith("blob:")) {
+    throw new Error("blob: URLs can only be read in the page that created them.");
+  }
+
+  // 扩展发起的请求不带浏览器 Referer，多数防盗链图床（含微信 mmbiz.qpic.cn）会放行。
+  const response = await fetch(url, { credentials: "include", referrerPolicy: "no-referrer" });
+  if (!response.ok) {
+    throw new Error(`Download failed (${response.status}).`);
+  }
+
+  const blob = await response.blob();
+  if (!blob || !blob.size) {
+    throw new Error("The image is empty.");
+  }
+  if (blob.size > MAX_IMAGE_BYTES) {
+    throw new Error("The image is too large (max 15MB).");
+  }
+  return { blob, type: blob.type, filename: imageFilenameFromUrl(url, blob.type) };
+}
+
+// 从 URL 推断文件名；拿不到合理名字就按 MIME 生成。
+function imageFilenameFromUrl(srcUrl, type) {
+  try {
+    const path = new URL(srcUrl, "https://placeholder/").pathname;
+    const base = decodeURIComponent(path.split("/").pop() || "");
+    if (base && /\.[a-z0-9]{2,5}$/i.test(base)) {
+      return base.replace(/[^\w.\-]+/g, "-").slice(0, 120);
+    }
+  } catch {
+    // 忽略解析失败，走 fallback。
+  }
+  return `image-${Date.now()}.${guessExtension(type, type)}`;
+}
+
 // ---------------------------------------------------------------------------
 // 业务：划线 / 剪藏 / 存图
 // ---------------------------------------------------------------------------
@@ -348,6 +406,98 @@ async function saveMemo(input, tabId) {
   return created;
 }
 
+// 匹配 markdown 图片语法 ![alt](url)，捕获 alt 和 url。
+// 跳过已经是 /file/ 本地附件的（避免重复本地化）。
+const CLIPPING_IMAGE_RE = /!\[([^\]]*)\]\((https?:\/\/[^)\s]+|data:[^)]+)\)/g;
+// 占位符特征：微信/通用懒加载用的 1×1 透明 SVG/GIF。
+// content-script 的 normalizeLazyImages 应已清除这些，这里是兜底。
+// 注意 SVG 占位符可能没有 ;base64 标记（直接 data:image/svg+xml,<svg...>），
+// 所以用 [;,] 兼容，并在 URL-decode 后再匹配以应对 %20 等编码。
+function isPlaceholderDataUrl(url) {
+  if (!/^data:image\/(?:svg\+xml|gif)[;,]/i.test(url)) return false;
+  let decoded = url;
+  try {
+    decoded = decodeURIComponent(url);
+  } catch {
+    // 解码失败就按原文判断。
+  }
+  return /viewBox=['"]?0[\s,]+0[\s,]+1[\s,]+1|width=['"]?1px['"]?|height=['"]?1px['"]?|width=['"]?1['"]?\s|height=['"]?1['"]?\s|R0lGODlhAQABAIA/i.test(
+    decoded
+  );
+}
+
+// 纯函数：从 markdown 中提取需要本地化的图片 URL（去重，跳过占位符）。
+function extractClippingImageUrls(markdown) {
+  const urls = [];
+  const seen = new Set();
+  const re = new RegExp(CLIPPING_IMAGE_RE);
+  let m;
+  while ((m = re.exec(markdown)) !== null) {
+    const url = m[2];
+    if (seen.has(url)) continue;
+    // 跳过 1×1 透明占位符（漏过 normalizeLazyImages 的兜底）。
+    if (isPlaceholderDataUrl(url)) continue;
+    seen.add(url);
+    urls.push(url);
+  }
+  return urls;
+}
+
+// 纯函数：按 原url → /file/路径 的映射，替换 markdown 中所有引用。
+// urlMap 形如 { "https://...": "/file/attachments/xxx/a.png" }。
+function replaceClippingImageUrls(markdown, urlMap) {
+  if (!urlMap || Object.keys(urlMap).length === 0) return markdown;
+  return markdown.replace(CLIPPING_IMAGE_RE, (whole, alt, url) => {
+    const target = urlMap[url];
+    return target ? `![${alt}](${target})` : whole;
+  });
+}
+
+// 下载正文里的图片并上传为附件，返回替换后的 markdown 和附件列表。
+// 失败的图片保留原 URL，不阻塞整体保存。串行下载避免触发图床限流。
+async function localizeClippingImages(settings, clipping) {
+  const markdown = String(clipping.markdown || "");
+  const urls = extractClippingImageUrls(markdown);
+  if (urls.length === 0) {
+    return { markdown, attachments: [] };
+  }
+
+  const urlMap = {}; // 原url → /file/{name}/{filename}
+  const attachments = [];
+  const limited = urls.slice(0, MAX_CLIPPING_IMAGES);
+  const skipped = urls.length - limited.length;
+
+  for (const url of limited) {
+    try {
+      const { blob, filename } = await downloadImageAsBlob(url);
+      const attachment = await uploadAttachment(settings, { blob, filename });
+      const name = attachment?.name || (attachment?.uid ? `attachments/${attachment.uid}` : "");
+      if (!name) {
+        debugWarn("localizeClippingImages:no-name", { url });
+        continue;
+      }
+      urlMap[url] = `/file/${name}/${attachment.filename || filename}`;
+      attachments.push({ name });
+      debugLog("localizeClippingImages:ok", { url, name });
+    } catch (error) {
+      debugWarn("localizeClippingImages:skip", { url, message: formatError(error) });
+    }
+  }
+
+  if (skipped > 0) {
+    debugWarn("localizeClippingImages:limit", { total: urls.length, processed: limited.length, skipped });
+  }
+
+  const replaced = replaceClippingImageUrls(markdown, urlMap);
+  debugLog("localizeClippingImages:done", {
+    total: urls.length,
+    uploaded: attachments.length,
+    failed: limited.length - attachments.length,
+    skipped
+  });
+  return { markdown: replaced, attachments };
+}
+
 async function saveClipping(input = {}, tabId) {
   const settings = await getReadySettings();
   const markdown = String(input.markdown || "").trim();
@@ -357,17 +507,28 @@ async function saveClipping(input = {}, tabId) {
 
   const title = collapseWhitespace(input.title || getUrlHost(input.url) || "Untitled page") || "Untitled page";
   debugLog("saveClipping:start", { url: input.url, title, markdownLength: markdown.length, tabId });
-  const content = renderClippingMarkdown({ ...input, title, markdown });
-  return createMemo(settings, { content });
+
+  // 先把正文里的图片下载并上传为附件，再把 markdown 里的 URL 替换成本地 /file/ 引用。
+  const { markdown: localizedMarkdown, attachments } = await localizeClippingImages(settings, {
+    ...input,
+    markdown
+  });
+
+  const content = renderClippingMarkdown({ ...input, title, markdown: localizedMarkdown });
+  return createMemo(settings, {
+    content,
+    attachments: attachments.length ? attachments : undefined
+  });
 }
 
+// input 既可传 dataUrl（content-script 抓好的 base64），也可直接传 blob（SW 下载好的，省去 base64 中转）。
 async function saveImage(input = {}, tab) {
   const settings = await getReadySettings();
-  if (!input?.dataUrl) {
+  if (!input?.blob && !input?.dataUrl) {
     throw new Error("No image data captured.");
   }
 
-  const blob = dataUrlToBlob(input.dataUrl);
+  const blob = input.blob || dataUrlToBlob(input.dataUrl);
   const filename = input.filename || `image-${Date.now()}.${guessExtension(input.type, blob.type)}`;
   debugLog("saveImage:upload", { filename, type: blob.type, size: blob.size });
   const attachment = await uploadAttachment(settings, { blob, filename });
@@ -650,26 +811,32 @@ async function doRefreshContextMenu() {
 }
 
 async function onContextMenuClicked(info, tab) {
-  if (info.menuItemId !== IMAGE_MENU_ID || !info.srcUrl || !tab?.id) {
+  if (info.menuItemId !== IMAGE_MENU_ID) {
+    return;
+  }
+  // srcset / CSS 背景图等场景下 srcUrl 可能为空——菜单能出现但拿不到直链，
+  // 此时明确通知用户，而不是静默无反应。
+  if (!info.srcUrl) {
+    notify("❌ Could not save image", "This image has no direct URL (srcset / CSS background).");
     return;
   }
 
   try {
-    const response = await chrome.tabs.sendMessage(tab.id, { type: "FETCH_IMAGE_DATA", srcUrl: info.srcUrl });
-    if (!response?.ok) {
-      throw new Error(response?.error || "Could not fetch the image on this page.");
-    }
+    // 直接在 service worker 里下载图片。
+    // SW 的 fetch 走 host_permissions，能无视 CORS 和防盗链（含微信图床）。
+    // 旧实现把下载放在 content script 里，跨域图片会被页面同源策略拦死。
+    const { blob, type, filename } = await downloadImageAsBlob(info.srcUrl);
     await saveImage(
       {
-        dataUrl: response.dataUrl,
-        filename: response.filename,
-        type: response.type,
-        pageUrl: tab.url || info.pageUrl || "",
-        pageTitle: tab.title || ""
+        blob,
+        filename,
+        type,
+        pageUrl: tab?.url || info.pageUrl || "",
+        pageTitle: tab?.title || ""
       },
       tab
     );
-    notify("✅ Image saved to Memos", tab.url || "");
+    notify("✅ Image saved to Memos", tab?.url || "");
   } catch (error) {
     debugWarn("onContextMenuClicked:failed", { message: formatError(error) });
     notify("❌ Could not save image", formatError(error));
@@ -736,9 +903,13 @@ function formatTag(tag) {
 }
 
 function safeTag(value) {
+  // Memos 服务端标签解析器（internal/markdown/parser/tag.go 的 isValidTagRune）
+  // 只允许 _ - / & 四种符号，不认 `.`。所以 `.` 必须替换成 `-`，
+  // 否则 `#clip/www.baidu.com` 会在第一个 `.` 处被截断成 `#clip/www`。
   return String(value || "unknown")
     .toLowerCase()
-    .replace(/[^a-z0-9.-]+/g, "-")
+    .replace(/\./g, "-")
+    .replace(/[^a-z0-9/-]+/g, "-")
     .replace(/^-+|-+$/g, "") || "unknown";
 }
 
@@ -783,5 +954,7 @@ globalThis.__memosClipper = {
   safeTag,
   collapseWhitespace,
   getUrlHost,
-  dataUrlToBlob
+  dataUrlToBlob,
+  extractClippingImageUrls,
+  replaceClippingImageUrls
 };
