@@ -45,10 +45,10 @@ function packageFiles() {
 }
 
 async function copyIconsToPackage(packageDir) {
-  const iconSrcDir = join(repoRoot, "dist", "store-assets");
+  const iconSrcDir = join(repoRoot, "store-assets");
   const iconDstDir = join(packageDir, "store-assets");
   if (!existsSync(iconSrcDir)) {
-    throw new Error(`Icon PNGs missing: run \`pnpm build:assets\` first to generate ${iconSrcDir}`);
+    throw new Error(`Icon PNGs missing in ${iconSrcDir}`);
   }
   await mkdir(iconDstDir, { recursive: true });
   for (const size of [16, 32, 48, 128]) {
