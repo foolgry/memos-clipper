@@ -768,11 +768,13 @@
 
   async function saveTweetToMemos(article) {
     try {
-      showToast("Saving tweet to Memos...", "info");
+      const articleLink = extractArticleLink(article);
+      showToast(articleLink ? "Saving tweet with article to Memos..." : "Saving tweet to Memos...", "info");
       await expandShowMore(article);
       const tweet = extractTweetContent(article);
       const imageUrls = extractTweetImageUrls(article);
       tweet.images = await downloadTweetImages(imageUrls);
+      tweet.articleUrl = articleLink;
       const response = await sendRuntimeMessage({ type: "SAVE_TWEET", tweet });
       if (!response?.ok) {
         throw new Error(response?.error || "Could not save tweet.");
@@ -782,6 +784,17 @@
       showToast(error?.message || String(error), "error");
       debugWarn("saveTweetToMemos:failed", { message: error?.message || String(error) });
     }
+  }
+
+  // X 长文（Article）链接检测：文章推文的卡片（或正文链接）指向 /i/article/{id}，
+  // 时间线上只有预览，全文由 service worker 经 FxTwitter API 抓取。
+  function extractArticleLink(article) {
+    const link = article.querySelector('a[href*="/i/article/"]');
+    if (!link) {
+      return "";
+    }
+    const href = link.getAttribute("href") || "";
+    return href.startsWith("/") ? `https://x.com${href}` : href;
   }
 
   // 向上遍历查找带指定 data-testid 的祖先节点。

@@ -575,6 +575,7 @@ async function saveTweet(input = {}, tabId) {
     url: tweet.tweetUrl,
     textLen: tweet.text.length,
     images: tweet.images.length,
+    hasArticle: Boolean(input.articleUrl),
     tabId
   });
 
@@ -593,6 +594,26 @@ async function saveTweet(input = {}, tabId) {
     }
   }
 
+  // X 长文（Article）：content script 检测到 /i/article/ 链接时带出 articleUrl，
+  // 这里通过 FxTwitter API 免登录抓全文，失败不影响推文本身保存。
+  if (input.articleUrl) {
+    try {
+      const article = await fetchXArticle(tweet.tweetUrl);
+      if (article) {
+        const rendered = renderXArticleMarkdown(article);
+        const { markdown, attachments: articleAttachments } = await localizeClippingImages(settings, {
+          markdown: rendered.markdown
+        });
+        tweet.article = { title: rendered.title, markdown };
+        attachments.push(...articleAttachments);
+      } else {
+        debugWarn("saveTweet:article-missing", { url: input.articleUrl });
+      }
+    } catch (error) {
+      debugWarn("saveTweet:article-skip", { message: formatError(error) });
+    }
+  }
+
   const content = renderTweetMarkdown(tweet);
   const created = await createMemo(settings, {
     content,
@@ -602,6 +623,246 @@ async function saveTweet(input = {}, tabId) {
 
   debugLog("saveTweet:done", { memoName: created?.name, attachments: attachments.length });
   return created;
+}
+
+// ---------------------------------------------------------------------------
+// X 文章（Article）：FxTwitter API 抓取 + Draft.js blocks → Markdown
+// ---------------------------------------------------------------------------
+
+const FXTWITTER_API = "https://api.fxtwitter.com";
+const FXTWITTER_TIMEOUT_MS = 10000;
+
+function extractStatusId(url) {
+  const matched = String(url || "").match(/\/status(?:es)?\/(\d+)/);
+  return matched ? matched[1] : "";
+}
+
+// 免登录取推文附带的文章全文。FxTwitter 响应里 tweet.article.content 就是
+// Draft.js 格式的完整正文（blocks + entityMap），无需打开文章页。
+async function fetchXArticle(tweetUrl) {
+  const statusId = extractStatusId(tweetUrl);
+  if (!statusId) {
+    return null;
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), FXTWITTER_TIMEOUT_MS);
+  try {
+    const response = await fetch(`${FXTWITTER_API}/status/${statusId}`, {
+      headers: { Accept: "application/json" },
+      signal: controller.signal
+    });
+    if (!response.ok) {
+      throw new Error(`FxTwitter responded ${response.status}`);
+    }
+    const data = await response.json();
+    return data?.tweet?.article || null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// entityMap 有两种形态：{"0": {type, data}} 或 [{"key": "0", "value": {type, data}}]，
+// 统一成 Map（key 字符串 → 实体对象）。
+function normalizeArticleEntityMap(entityMap) {
+  const map = new Map();
+  if (Array.isArray(entityMap)) {
+    for (const entry of entityMap) {
+      if (entry && entry.key != null) {
+        map.set(String(entry.key), entry.value || entry);
+      }
+    }
+  } else if (entityMap && typeof entityMap === "object") {
+    for (const [key, value] of Object.entries(entityMap)) {
+      map.set(key, value?.value || value);
+    }
+  }
+  return map;
+}
+
+// mediaId → 图片 URL（封面 + 正文内嵌图）。
+function buildArticleMediaMap(article) {
+  const map = new Map();
+  const cover = article?.cover_media;
+  const coverUrl =
+    cover?.media_info?.original_img_url || cover?.media_info?.preview_image?.original_img_url;
+  if (coverUrl && cover?.media_id != null) {
+    map.set(String(cover.media_id), coverUrl);
+  }
+  for (const entity of article?.media_entities || []) {
+    const url =
+      entity?.media_info?.original_img_url || entity?.media_info?.preview_image?.original_img_url;
+    if (url && entity?.media_id != null) {
+      map.set(String(entity.media_id), url);
+    }
+  }
+  return map;
+}
+
+// 内联装饰（链接 + 加粗/斜体）按 offset 从后往前套到原文上，避免位置漂移。
+function renderArticleInline(text, block, entities) {
+  const decorations = [];
+  for (const range of block.entityRanges || []) {
+    const entity = entities.get(String(range.key));
+    if (entity?.type === "LINK" && typeof entity?.data?.url === "string") {
+      decorations.push({ start: range.offset, end: range.offset + range.length, wrap: (s) => `[${s}](${entity.data.url})` });
+    }
+  }
+  for (const range of block.inlineStyleRanges || []) {
+    if (range.style === "Bold") {
+      decorations.push({ start: range.offset, end: range.offset + range.length, wrap: (s) => `**${s}**` });
+    } else if (range.style === "Italic") {
+      decorations.push({ start: range.offset, end: range.offset + range.length, wrap: (s) => `*${s}*` });
+    }
+  }
+  decorations.sort((a, b) => b.start - a.start);
+  let out = text;
+  for (const d of decorations) {
+    if (d.start == null || d.end == null || d.end <= d.start || d.end > out.length) {
+      continue;
+    }
+    out = out.slice(0, d.start) + d.wrap(out.slice(d.start, d.end)) + out.slice(d.end);
+  }
+  return out;
+}
+
+// atomic 块：正文内嵌媒体 / 嵌入推文 / 嵌入 markdown。
+function renderArticleAtomicBlock(block, entities, mediaById) {
+  const lines = [];
+  for (const range of block.entityRanges || []) {
+    const entity = entities.get(String(range.key));
+    if (!entity) {
+      continue;
+    }
+    if (entity.type === "MEDIA" || entity.type === "IMAGE") {
+      const caption = String(entity.data?.caption || "").replace(/[[\]]/g, "");
+      const urls = [];
+      for (const item of entity.data?.mediaItems || []) {
+        const url = mediaById.get(String(item?.mediaId ?? item?.media_id));
+        if (url) urls.push(url);
+      }
+      if (!urls.length && typeof entity.data?.url === "string" && entity.data.url) {
+        urls.push(entity.data.url);
+      }
+      for (const url of urls) {
+        lines.push(`![${caption}](${url})`);
+      }
+    } else if (entity.type === "TWEET" && entity.data?.tweetId) {
+      lines.push(`> 🔗 Embedded post: https://x.com/i/web/status/${entity.data.tweetId}`);
+    } else if (entity.type === "LINK" && typeof entity.data?.url === "string" && entity.data.url) {
+      lines.push(`> 🔗 ${entity.data.url}`);
+    }
+  }
+  return lines;
+}
+
+// Draft.js blocks → Markdown（块类型覆盖 X 文章编辑器的全部输出）。
+// 纯函数，返回 { title, markdown }，markdown 不含标题（由调用方决定层级）。
+function renderXArticleMarkdown(article) {
+  const content = article?.content || {};
+  const blocks = Array.isArray(content.blocks) ? content.blocks : [];
+  const entities = normalizeArticleEntityMap(content.entityMap);
+  const mediaById = buildArticleMediaMap(article);
+  // 段落级 part：kind 相同且为 list/quote/code 时紧凑相连，其余块间空行分隔。
+  const parts = [];
+  let inCodeBlock = false;
+
+  const pushPart = (kind, blockLines) => {
+    if (!blockLines.length) return;
+    parts.push({ kind, lines: blockLines });
+  };
+
+  for (const block of blocks) {
+    const type = block?.type || "unstyled";
+    const rawText = typeof block?.text === "string" ? block.text : "";
+
+    if (type === "atomic") {
+      if (inCodeBlock) {
+        parts.push({ kind: "code", lines: ["```"] });
+        inCodeBlock = false;
+      }
+      pushPart("media", renderArticleAtomicBlock(block, entities, mediaById));
+      continue;
+    }
+
+    const text =
+      type === "code-block" ? rawText : renderArticleInline(rawText, block, entities);
+
+    if (type === "code-block") {
+      if (!inCodeBlock) {
+        pushPart("code", ["```"]);
+        inCodeBlock = true;
+      }
+      pushPart("code", [text]);
+      continue;
+    }
+
+    if (inCodeBlock) {
+      pushPart("code", ["```"]);
+      inCodeBlock = false;
+    }
+
+    if (type === "unordered-list-item") {
+      pushPart("list", [`- ${text}`]);
+      continue;
+    }
+    if (type === "ordered-list-item") {
+      pushPart("list", [`${countOrderedIndex(parts)} ${text}`]);
+      continue;
+    }
+
+    const headerMatch = /^header-(one|two|three|four|five|six)$/.exec(type);
+    if (headerMatch) {
+      const level = ["one", "two", "three", "four", "five", "six"].indexOf(headerMatch[1]) + 1;
+      pushPart("heading", [`${"#".repeat(level)} ${text}`]);
+      continue;
+    }
+    if (type === "blockquote") {
+      pushPart("quote", text.split("\n").map((line) => `> ${line}`));
+      continue;
+    }
+    if (rawText) {
+      pushPart("paragraph", [text]);
+    }
+  }
+
+  if (inCodeBlock) {
+    pushPart("code", ["```"]);
+  }
+
+  const lines = [];
+  let prevKind = null;
+  for (const part of parts) {
+    const tight = prevKind === part.kind && (part.kind === "list" || part.kind === "quote" || part.kind === "code");
+    if (lines.length && !tight) {
+      lines.push("");
+    }
+    lines.push(...part.lines);
+    prevKind = part.kind;
+  }
+
+  let markdown = lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  if (!markdown && typeof article?.preview_text === "string") {
+    markdown = article.preview_text.trim();
+  }
+
+  return {
+    title: String(article?.title || "").trim(),
+    markdown
+  };
+}
+
+// 有序列表编号：沿用 parts 里最后一个有序 list part 的序号 +1；列表被其他块打断则从 1 重新计。
+function countOrderedIndex(parts) {
+  for (let i = parts.length - 1; i >= 0; i -= 1) {
+    const part = parts[i];
+    if (part.kind !== "list") break;
+    const matched = /^(\d+)\. /.exec(part.lines[part.lines.length - 1] || "");
+    if (matched) {
+      return `${Number(matched[1]) + 1}.`;
+    }
+    break;
+  }
+  return "1.";
 }
 
 // ---------------------------------------------------------------------------
@@ -656,6 +917,7 @@ function renderImageMemoMarkdown({ pageUrl, pageTitle }) {
 }
 
 // 推文 memo：作者/handle + 正文 + 卡片 + 引用 + 互动数据 + 来源链接 + #标签
+// X 文章推文额外附带全文（由 saveTweet 通过 FxTwitter 抓取填充 tweet.article）。
 function renderTweetMarkdown(tweet) {
   const lines = [];
 
@@ -665,7 +927,14 @@ function renderTweetMarkdown(tweet) {
   if (tweet.text) {
     lines.push(tweet.text, "");
   }
-  if (tweet.cardText) {
+  if (tweet.article?.markdown) {
+    // 文章推文的卡片文字就是文章标题预览，有全文后不再重复。
+    lines.push("---", "");
+    if (tweet.article.title) {
+      lines.push(`# ${tweet.article.title}`, "");
+    }
+    lines.push(tweet.article.markdown.trim(), "");
+  } else if (tweet.cardText) {
     lines.push(`> 📎 ${tweet.cardText}`, "");
   }
   if (tweet.quotedText) {
@@ -683,6 +952,9 @@ function renderTweetMarkdown(tweet) {
   }
 
   const tags = [`#clip/${safeTag(getUrlHost(tweet.tweetUrl) || "x.com")}`, "#tweet"];
+  if (tweet.article?.markdown) {
+    tags.push("#article");
+  }
   if (tweet.authorHandle) {
     tags.push(`#tweet/${safeTag(tweet.authorHandle.replace(/^@/, ""))}`);
   }
@@ -947,6 +1219,10 @@ globalThis.__memosClipper = {
   renderClippingMarkdown,
   renderImageMemoMarkdown,
   renderTweetMarkdown,
+  renderXArticleMarkdown,
+  fetchXArticle,
+  normalizeArticleEntityMap,
+  extractStatusId,
   normalizeHost,
   normalizeVisibility,
   normalizeTags,

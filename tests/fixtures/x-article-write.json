@@ -1,0 +1,207 @@
+{
+  "created_at": "2024-03-07T23:36:18.000Z",
+  "modified_at": "2024-03-07T23:36:18.000Z",
+  "id": "1765821414056120320",
+  "title": "Introducing Articles on X",
+  "preview_text": "Today, we are excited to announce Articles, a new way to write and share long-form content with your",
+  "cover_media": {
+    "id": "QXBpTWVkaWE6DAAFCgABGIF5Fg1WUAAKAAIAAAAAsuIodgAA",
+    "media_id": "1765825664525946880",
+    "media_info": {
+      "__typename": "ApiImage",
+      "color_info": {
+        "palette": [
+          {
+            "percentage": 90.61,
+            "rgb": {
+              "blue": 24,
+              "green": 17,
+              "red": 8
+            }
+          },
+          {
+            "percentage": 7.74,
+            "rgb": {
+              "blue": 250,
+              "green": 250,
+              "red": 250
+            }
+          },
+          {
+            "percentage": 2.11,
+            "rgb": {
+              "blue": 108,
+              "green": 103,
+              "red": 98
+            }
+          }
+        ]
+      },
+      "original_img_height": 800,
+      "original_img_url": "https://pbs.twimg.com/media/GIF5Fg1WUAAvQms.jpg",
+      "original_img_width": 2000
+    },
+    "media_key": "3_1765825664525946880"
+  },
+  "content": {
+    "blocks": [
+      {
+        "data": {},
+        "entityRanges": [],
+        "inlineStyleRanges": [],
+        "key": "4sar7",
+        "text": "Today, we are excited to announce Articles, a new way to ...",
+        "type": "unstyled"
+      },
+      {
+        "data": {},
+        "entityRanges": [],
+        "inlineStyleRanges": [
+          {
+            "length": 20,
+            "offset": 0,
+            "style": "Bold"
+          }
+        ],
+        "key": "cahca",
+        "text": "Composing an Article",
+        "type": "unstyled"
+      },
+      {
+        "data": {},
+        "entityRanges": [],
+        "inlineStyleRanges": [
+          {
+            "length": 4,
+            "offset": 172,
+            "style": "Bold"
+          },
+          {
+            "length": 6,
+            "offset": 178,
+            "style": "Italic"
+          },
+          {
+            "length": 13,
+            "offset": 190,
+            "style": "Strikethrough"
+          }
+        ],
+        "key": "2837n",
+        "text": "Bring up the Article composer by selecting Articles in th...",
+        "type": "unstyled"
+      },
+      {
+        "data": {},
+        "entityRanges": [],
+        "inlineStyleRanges": [],
+        "key": "9t9tg",
+        "text": "You can also embed images and videos to enhance your stor...",
+        "type": "unstyled"
+      },
+      {
+        "data": {},
+        "entityRanges": [],
+        "inlineStyleRanges": [
+          {
+            "length": 35,
+            "offset": 0,
+            "style": "Bold"
+          }
+        ],
+        "key": "b96pc",
+        "text": "Releasing your Article to the world",
+        "type": "unstyled"
+      },
+      {
+        "data": {},
+        "entityRanges": [],
+        "inlineStyleRanges": [],
+        "key": "85aoj",
+        "text": "Once published, Articles will appear on your profile in a...",
+        "type": "unstyled"
+      },
+      {
+        "data": {},
+        "entityRanges": [],
+        "inlineStyleRanges": [],
+        "key": "646m6",
+        "text": "Articles will also be easily distinguishable thanks to a ...",
+        "type": "unstyled"
+      },
+      {
+        "data": {},
+        "entityRanges": [],
+        "inlineStyleRanges": [
+          {
+            "length": 18,
+            "offset": 0,
+            "style": "Bold"
+          }
+        ],
+        "key": "1do7b",
+        "text": "Access to Articles",
+        "type": "unstyled"
+      },
+      {
+        "data": {},
+        "entityRanges": [
+          {
+            "key": 0,
+            "length": 8,
+            "offset": 25
+          },
+          {
+            "key": 1,
+            "length": 22,
+            "offset": 50
+          },
+          {
+            "key": 2,
+            "length": 14,
+            "offset": 113
+          }
+        ],
+        "inlineStyleRanges": [],
+        "key": "d68p9",
+        "text": "Articles is available to Premium+ subscribers and Verifie...",
+        "type": "unstyled"
+      }
+    ],
+    "entityMap": [
+      {
+        "key": "0",
+        "value": {
+          "data": {
+            "entityKey": "f1866319-9a47-4a57-bed5-3cc47e9d5e32",
+            "url": "https://x.com/i/premium_sign_up"
+          },
+          "mutability": "Mutable",
+          "type": "LINK"
+        }
+      },
+      {
+        "key": "1",
+        "value": {
+          "data": {
+            "entityKey": "8a079a94-4007-4946-89a8-e5921697b00a",
+            "url": "https://x.com/i/verified-orgs-signup"
+          },
+          "mutability": "Mutable",
+          "type": "LINK"
+        }
+      },
+      {
+        "key": "2",
+        "value": {
+          "data": {
+            "url": "https://help.x.com/en/using-x/articles"
+          },
+          "mutability": "Mutable",
+          "type": "LINK"
+        }
+      }
+    ]
+  },
+  "media_entities": []
+}

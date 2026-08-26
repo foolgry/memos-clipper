@@ -19,6 +19,7 @@
 ## ✨ 功能
 
 - 🐦 **X 推文收藏同步**：在 x.com 点击推文原生的「收藏」按钮，除 X 自身收藏外，**同时**把推文正文、作者、引用推文、互动数据（回复 / 转发 / 点赞 / 浏览）、永久链接和**图片（作为附件上传）**存成一条 Memos memo，自动带 `#clip/x.com #tweet #tweet/<作者>` 标签。
+- 📰 **X 长文（Article）全文同步**：收藏 X 文章推文时，经 [FxTwitter](https://github.com/dylanpdx/BetterTwitFix) API 免登录抓取**文章全文**（标题 / 段落 / 标题层级 / 列表 / 引用 / 代码块 / 内联链接与加粗斜体），内嵌图片下载为 Memos 附件，额外带 `#article` 标签；抓取失败时回退为只存推文预览。
 - ✍️ **划线存 memo**：选中网页文字 → 浮动按钮（或 `Ctrl+E`）→ 填笔记 / 标签 / 颜色 → 存成一条 memo。
 - 📄 **整页剪藏**：按 `Ctrl+O`，用 [Defuddle](https://github.com/5eure/defuddle) 提取正文转 Markdown。
 - 🖼️ **右键存图**：图片上右键 → “Save image to Memos”，上传为 Memos 附件。
@@ -101,11 +102,12 @@ pnpm build            # 打包到 dist/chrome
 
 数据流（划线为例）：选中文字 → content script 构造 draft → `SAVE_ANNOTATION` → service worker `renderMemoMarkdown` → `POST /api/v1/memos` → 返回给 UI。
 
-X 推文数据流：点击收藏按钮（捕获阶段事件委托）→ `extractTweetContent` + `downloadTweetImages`（content script 上下文）→ `SAVE_TWEET` → service worker `saveTweet`（逐张上传图片附件）→ `renderTweetMarkdown` → `POST /api/v1/memos`。
+X 推文数据流：点击收藏按钮（捕获阶段事件委托）→ `extractTweetContent` + `downloadTweetImages` + `extractArticleLink`（content script 上下文）→ `SAVE_TWEET` → service worker `saveTweet`（逐张上传图片附件；检测到 `/i/article/` 链接时 `fetchXArticle` 经 FxTwitter API 抓文章全文 → `renderXArticleMarkdown`（Draft.js blocks → Markdown）→ `localizeClippingImages` 把内嵌图片本地化为附件）→ `renderTweetMarkdown` → `POST /api/v1/memos`。
 
 ## ⚠️ 已知限制
 
 - **X 选择器依赖**：X 推文提取依赖其内部 `data-testid` DOM 属性（`bookmark` / `tweetText` / `User-Name` 等），X 改版可能导致提取失败；失败时仍尽量保存能拿到的字段（至少含链接）。
+- **X 文章全文依赖第三方 API**：文章全文经 FxTwitter（BetterTwitFix）公共 API 获取，该服务不可用 / 限流或推文受限时自动回退为只存推文预览（卡片的标题 + 域名）。
 - **X 图片跨域**：图片在页面上下文 `fetch`，偶发被拒时单张跳过、文字照存。
 - **跨域图片**：右键存图同样通过页面上下文 `fetch`，少数严格 CORS / 防盗链图片可能下载失败。
 - **大图**：单张图片上限 15MB。

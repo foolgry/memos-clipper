@@ -202,3 +202,154 @@ test("dataUrlToBlob: decodes base64 png to correct bytes and type", async () => 
 test("dataUrlToBlob: rejects non-data input", () => {
   assert.throws(() => api.dataUrlToBlob("https://example.com/a.png"));
 });
+
+// ---------------------------------------------------------------------------
+// X 文章（Article）：Draft.js blocks → Markdown
+// ---------------------------------------------------------------------------
+
+import { readFileSync } from "node:fs";
+
+const writeArticle = JSON.parse(
+  readFileSync(new URL("./fixtures/x-article-write.json", import.meta.url), "utf8")
+);
+
+test("renderXArticleMarkdown: 真实 @Write 文章（列表形态 entityMap + Bold 内联）", () => {
+  const { title, markdown } = api.renderXArticleMarkdown(writeArticle);
+  assert.equal(title, "Introducing Articles on X");
+  // 纯文本段落保留
+  assert.match(markdown, /Today, we are excited to announce Articles/);
+  // Bold 起始段渲染为加粗
+  assert.match(markdown, /\*\*Composing an Article\*\*/);
+  // 多段落以空行分隔
+  assert.match(markdown, /\n\n/);
+});
+
+test("renderXArticleMarkdown: dict 形态 entityMap + atomic 图片 + 嵌入推文", () => {
+  const article = {
+    title: "T",
+    preview_text: "p",
+    cover_media: {
+      media_id: 900,
+      media_info: { original_img_url: "https://pbs.twimg.com/media/COVER.jpg" }
+    },
+    media_entities: [
+      { media_id: 901, media_info: { original_img_url: "https://pbs.twimg.com/media/INLINE.jpg" } }
+    ],
+    content: {
+      blocks: [
+        {
+          type: "unstyled",
+          text: "First paragraph.",
+          entityRanges: [{ key: 0, offset: 6, length: 9 }],
+          inlineStyleRanges: [{ offset: 0, length: 5, style: "Italic" }]
+        },
+        { type: "atomic", text: "", entityRanges: [{ key: 1 }] },
+        {
+          type: "atomic",
+          text: "",
+          entityRanges: [{ key: 2 }]
+        },
+        { type: "unstyled", text: "Done." }
+      ],
+      entityMap: {
+        0: { type: "LINK", data: { url: "https://example.com/x" } },
+        1: {
+          type: "MEDIA",
+          data: { caption: "inline [img]", mediaItems: [{ mediaId: 901 }] }
+        },
+        2: { type: "TWEET", data: { tweetId: "123456" } }
+      }
+    }
+  };
+  const { markdown } = api.renderXArticleMarkdown(article);
+  // 内联链接：First paragraph. → *First* [paragraph](url).
+  assert.match(markdown, /\*First\* \[paragraph\]\(https:\/\/example\.com\/x\)\./);
+  // atomic 图片：mediaId 解析到 media_entities 的 URL，caption 中的 [] 被转义
+  assert.match(markdown, /!\[inline img\]\(https:\/\/pbs\.twimg\.com\/media\/INLINE\.jpg\)/);
+  // 嵌入推文 → 链接引用
+  assert.match(markdown, /> 🔗 Embedded post: https:\/\/x\.com\/i\/web\/status\/123456/);
+  assert.match(markdown, /Done\./);
+});
+
+test("renderXArticleMarkdown: 标题/引用/列表/代码块 + list 形态 entityMap", () => {
+  const article = {
+    title: "Full",
+    content: {
+      blocks: [
+        { type: "header-one", text: "H1" },
+        { type: "header-three", text: "H3" },
+        { type: "blockquote", text: "quote line1\nline2" },
+        { type: "unordered-list-item", text: "item a" },
+        { type: "unordered-list-item", text: "item b" },
+        { type: "ordered-list-item", text: "first" },
+        { type: "ordered-list-item", text: "second" },
+        { type: "code-block", text: "const a = 1;" },
+        { type: "code-block", text: "const b = 2;" }
+      ],
+      entityMap: []
+    }
+  };
+  const { markdown } = api.renderXArticleMarkdown(article);
+  assert.match(markdown, /^# H1$/m);
+  assert.match(markdown, /^### H3$/m);
+  assert.match(markdown, /^> quote line1$/m);
+  assert.match(markdown, /^> line2$/m);
+  assert.match(markdown, /^- item a$/m);
+  assert.match(markdown, /^1\. first$/m);
+  assert.match(markdown, /^2\. second$/m);
+  // 相邻 code-block 合并为一个围栏
+  assert.match(markdown, /```\nconst a = 1;\nconst b = 2;\n```/);
+});
+
+test("renderXArticleMarkdown: blocks 为空时回退 preview_text", () => {
+  const { markdown } = api.renderXArticleMarkdown({ title: "T", preview_text: " only preview " });
+  assert.equal(markdown, "only preview");
+});
+
+test("renderXArticleMarkdown: atomic 媒体找不到 mediaId 时回退 entity data.url", () => {
+  const article = {
+    content: {
+      blocks: [{ type: "atomic", text: "", entityRanges: [{ key: 0 }] }],
+      entityMap: [{ key: "0", value: { type: "MEDIA", data: { url: "https://x.com/fallback.png" } } }]
+    }
+  };
+  const { markdown } = api.renderXArticleMarkdown(article);
+  assert.match(markdown, /!\[\]\(https:\/\/x\.com\/fallback\.png\)/);
+});
+
+test("normalizeArticleEntityMap: dict / list 两种形态归一", () => {
+  const dict = api.normalizeArticleEntityMap({ 0: { type: "LINK", data: { url: "u" } } });
+  assert.equal(dict.get("0").type, "LINK");
+  const list = api.normalizeArticleEntityMap([
+    { key: "0", value: { type: "MEDIA", data: {} } }
+  ]);
+  assert.equal(list.get("0").type, "MEDIA");
+  assert.equal(api.normalizeArticleEntityMap(null).size, 0);
+});
+
+test("extractStatusId: 各种推文 URL 形态", () => {
+  assert.equal(api.extractStatusId("https://x.com/user/status/1234567890?s=20"), "1234567890");
+  assert.equal(api.extractStatusId("https://twitter.com/user/statuses/99"), "99");
+  assert.equal(api.extractStatusId("https://x.com/i/article/123"), "");
+});
+
+test("renderTweetMarkdown: 带 X 文章全文 + #article 标签", () => {
+  const md = api.renderTweetMarkdown({
+    text: "New article is live.",
+    author: "Jane",
+    authorHandle: "@jane",
+    cardText: "Building Fetchers\nx.com",
+    tweetUrl: "https://x.com/jane/status/777",
+    metrics: { replies: "1", retweets: "2", likes: "3", views: "4" },
+    article: { title: "Building Fetchers", markdown: "## Section\n\nBody text." }
+  });
+  // 卡片预览被全文取代，不再重复
+  assert.doesNotMatch(md, /📎/);
+  assert.match(md, /^---$/m);
+  assert.match(md, /^# Building Fetchers$/m);
+  assert.match(md, /## Section/);
+  assert.match(md, /Body text\./);
+  assert.match(md, /#tweet/);
+  assert.match(md, /#article/);
+  assert.match(md, /#tweet\/jane/);
+});
