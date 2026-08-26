@@ -21,8 +21,31 @@ jobs:
         with:
           node-version: 20
 
+      - name: Install pnpm
+        run: npm install -g pnpm@9
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chrome for icon rendering
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zip wget gnupg ca-certificates
+          wget -q -O - https://dl.google.com/linux/linux_signing_key.pub | sudo gpg --dearmor -o /usr/share/keyrings/google-chrome.gpg
+          echo "deb [arch=amd64 signed-by=/usr/share/keyrings/google-chrome.gpg] http://dl.google.com/linux/chrome/deb/ stable main" | sudo tee /etc/apt/sources.list.d/google-chrome.list
+          sudo apt-get update
+          sudo apt-get install -y google-chrome-stable
+
+      - name: Render store assets
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          # scripts/build-assets.mjs hard-codes the macOS Chrome path; point puppeteer-core at the system Chrome via env var.
+          sed -i "s|/Applications/Google Chrome.app/Contents/MacOS/Google Chrome|${CHROME_PATH}|" scripts/build-assets.mjs
+          pnpm build:assets
+
       - name: Build extension
-        run: node scripts/build.mjs chrome
+        run: pnpm build
 
       - name: Rename artifact by date
         id: rename
