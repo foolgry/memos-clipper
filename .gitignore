@@ -4,6 +4,10 @@ node_modules/
 # Build output
 dist/
 *.zip
+*.crx
+*.xpi
+*.pem
+*.key
 
 # Logs
 *.log
@@ -33,6 +37,16 @@ Desktop.ini
 # Test / coverage
 coverage/
 .nyc_output/
+junit.xml
+*.lcov
 
 # Wrangler
 .wrangler/
+
+# Cache / temp
+.cache/
+.tmp/
+.turbo/
+.parcel-cache/
+.eslintcache
+.stylelintcache
