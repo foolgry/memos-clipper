@@ -102,7 +102,7 @@ pnpm build            # 打包到 dist/chrome
 
 数据流（划线为例）：选中文字 → content script 构造 draft → `SAVE_ANNOTATION` → service worker `renderMemoMarkdown` → `POST /api/v1/memos` → 返回给 UI。
 
-X 推文数据流：点击收藏按钮（捕获阶段事件委托）→ `extractTweetContent` + `downloadTweetImages` + `extractArticleLink`（content script 上下文）→ `SAVE_TWEET` → service worker `saveTweet`（逐张上传图片附件；检测到 `/i/article/` 链接时 `fetchXArticle` 经 FxTwitter API 抓文章全文 → `renderXArticleMarkdown`（Draft.js blocks → Markdown）→ `localizeClippingImages` 把内嵌图片本地化为附件）→ `renderTweetMarkdown` → `POST /api/v1/memos`。
+X 推文数据流：点击收藏按钮（捕获阶段事件委托）→ `extractTweetContent` + `downloadTweetImages` + `extractArticleLink`（检测文章链接：卡片 href 指向 `/i/article/`，或正文 t.co 短链的显示文本含文章 URL）→ `SAVE_TWEET` → service worker `saveTweet`（逐张上传图片附件；带文章信号时 `fetchXArticle` 经 FxTwitter API 抓文章全文 → `renderXArticleMarkdown`（Draft.js blocks → Markdown）→ `localizeClippingImages` 把内嵌图片本地化为附件）→ `renderTweetMarkdown` → `POST /api/v1/memos`。
 
 ## ⚠️ 已知限制
 

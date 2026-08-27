@@ -76,12 +76,18 @@
     if (findAncestorByTestId(event.target, REMOVE_BOOKMARK_TESTID)) {
       return;
     }
-    const article = bookmarkBtn.closest(TWEET_ARTICLE_SELECTOR);
+    const article = findTweetContainer(bookmarkBtn);
     if (!article) {
       return;
     }
     // fire-and-forget：不阻止 X 自身的收藏行为。
     void saveTweetToMemos(article);
+  }
+
+  // X 文章详情页（/article/{id}）没有 tweet article 容器，
+  // 用文章主内容区作为 fallback 容器。
+  function findTweetContainer(element) {
+    return element.closest(TWEET_ARTICLE_SELECTOR) || element.closest('main');
   }
 
   function handleMouseUp(event) {
@@ -768,33 +774,81 @@
 
   async function saveTweetToMemos(article) {
     try {
-      const articleLink = extractArticleLink(article);
-      showToast(articleLink ? "Saving tweet with article to Memos..." : "Saving tweet to Memos...", "info");
+      showToast("Saving tweet to Memos...", "info");
       await expandShowMore(article);
       const tweet = extractTweetContent(article);
       const imageUrls = extractTweetImageUrls(article);
       tweet.images = await downloadTweetImages(imageUrls);
-      tweet.articleUrl = articleLink;
+      // 文章全文在页面上下文直接抓 fxtwitter（该域 CORS 开放为 *）。
+      // 每条推文都试一次：有 article 字段就是长文，没有就是普通推文。
+      // 这样不用依赖脆弱的 DOM 检测（文章链接可能被渲染成卡片/短链）。
+      tweet.article = await fetchXArticle(tweet.tweetUrl);
       const response = await sendRuntimeMessage({ type: "SAVE_TWEET", tweet });
       if (!response?.ok) {
         throw new Error(response?.error || "Could not save tweet.");
       }
-      showToast("Tweet saved to Memos.", "success");
+      if (tweet.article) {
+        showToast("Tweet with article saved to Memos.", "success");
+      } else {
+        showToast("Tweet saved to Memos.", "success");
+      }
     } catch (error) {
       showToast(error?.message || String(error), "error");
       debugWarn("saveTweetToMemos:failed", { message: error?.message || String(error) });
     }
   }
 
-  // X 长文（Article）链接检测：文章推文的卡片（或正文链接）指向 /i/article/{id}，
-  // 时间线上只有预览，全文由 service worker 经 FxTwitter API 抓取。
+  // X 长文（Article）链接检测，三种形态：
+  // 1. 文章详情页（/article/{id}）：URL 本身就是文章链接
+  // 2. 文章推文卡片：href 直接指向 /i/article/{id}
+  // 3. 正文就是文章链接的推文：X 把 href 渲染成 t.co 短链，
+  //    但链接的显示文本是（可能被截断的）文章 URL，按前缀匹配兜住。
+  // 检测结果只作为开关信号：全文由 content script 用推文 permalink 经 FxTwitter 抓取。
   function extractArticleLink(article) {
-    const link = article.querySelector('a[href*="/i/article/"]');
-    if (!link) {
-      return "";
+    // 文章详情页：URL 就是 /article/{id}
+    const urlMatch = location.pathname.match(/^\/([^\/]+)\/article\/(\d+)/);
+    if (urlMatch) {
+      return `https://x.com${location.pathname}`;
     }
-    const href = link.getAttribute("href") || "";
-    return href.startsWith("/") ? `https://x.com${href}` : href;
+    const link = article.querySelector('a[href*="/i/article/"]');
+    if (link) {
+      const href = link.getAttribute("href") || "";
+      return href.startsWith("/") ? `https://x.com${href}` : href;
+    }
+    const matched = article.innerText.match(/x\.com\/(i\/article\/\d+)/);
+    if (matched) {
+      return `https://${matched[1]}`;
+    }
+    return /x\.com\/i\/article/.test(article.innerText) ? "https://x.com/i/article" : "";
+  }
+
+  // FxTwitter 免登录 API：传推文 permalink 取文章全文（Draft.js blocks 原文）。
+  // 在页面上下文 fetch，CORS 开放为 *，不依赖扩展后台网络栈。
+  // 每条推文都试一次：有 tweet.article 字段就是长文，没有就返回 null。
+  const FXTWITTER_API = "https://api.fxtwitter.com";
+  async function fetchXArticle(tweetUrl) {
+    const statusId = (String(tweetUrl || "").match(/\/status(?:es)?\/(\d+)/) || [])[1];
+    if (!statusId) {
+      return null;
+    }
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 10000);
+    try {
+      const response = await fetch(`${FXTWITTER_API}/status/${statusId}`, {
+        headers: { Accept: "application/json" },
+        signal: controller.signal
+      });
+      if (!response.ok) {
+        throw new Error(`FxTwitter responded ${response.status}`);
+      }
+      const data = await response.json();
+      return data?.tweet?.article || null;
+    } catch (error) {
+      debugWarn("fetchXArticle:failed", { message: error?.message || String(error) });
+      return null;
+    } finally {
+      window.clearTimeout(timer);
+    }
   }
 
   // 向上遍历查找带指定 data-testid 的祖先节点。
@@ -1058,12 +1112,15 @@
     const toast = document.createElement("div");
     toast.className = "gh-annotator-toast";
     toast.dataset.kind = kind;
+    toast.setAttribute("aria-label", `memos-clipper-toast ${message}`);
     toast.textContent = message;
     root.append(toast);
+    // 错误提示停留久一点，方便看清失败原因。
+    const duration = kind === "error" ? 20000 : 2400;
     window.setTimeout(() => {
       toast.dataset.leaving = "true";
       window.setTimeout(() => toast.remove(), 300);
-    }, 2400);
+    }, duration);
   }
 
   function appendUiNode(node) {

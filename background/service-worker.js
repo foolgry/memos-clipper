@@ -101,7 +101,7 @@ async function handleMessage(message, sender) {
       return { memo: await saveImage(message.image, sender?.tab) };
 
     case "SAVE_TWEET":
-      return { memo: await saveTweet(message.tweet, sender?.tab?.id) };
+      return await saveTweet(message.tweet, sender?.tab?.id);
 
     default:
       throw new Error(`Unknown message type: ${message?.type || "empty"}`);
@@ -575,7 +575,6 @@ async function saveTweet(input = {}, tabId) {
     url: tweet.tweetUrl,
     textLen: tweet.text.length,
     images: tweet.images.length,
-    hasArticle: Boolean(input.articleUrl),
     tabId
   });
 
@@ -594,22 +593,19 @@ async function saveTweet(input = {}, tabId) {
     }
   }
 
-  // X 长文（Article）：content script 检测到 /i/article/ 链接时带出 articleUrl，
-  // 这里通过 FxTwitter API 免登录抓全文，失败不影响推文本身保存。
-  if (input.articleUrl) {
+  // X 长文（Article）：content script 已在页面上下文抓回 Draft.js 原文（input.article），
+  // 这里只做 Draft.js → Markdown 转换和内嵌图片本地化。
+  let articleSkipped = false;
+  if (input.article) {
     try {
-      const article = await fetchXArticle(tweet.tweetUrl);
-      if (article) {
-        const rendered = renderXArticleMarkdown(article);
-        const { markdown, attachments: articleAttachments } = await localizeClippingImages(settings, {
-          markdown: rendered.markdown
-        });
-        tweet.article = { title: rendered.title, markdown };
-        attachments.push(...articleAttachments);
-      } else {
-        debugWarn("saveTweet:article-missing", { url: input.articleUrl });
-      }
+      const rendered = renderXArticleMarkdown(input.article);
+      const { markdown, attachments: articleAttachments } = await localizeClippingImages(settings, {
+        markdown: rendered.markdown
+      });
+      tweet.article = { title: rendered.title, markdown };
+      attachments.push(...articleAttachments);
     } catch (error) {
+      articleSkipped = true;
       debugWarn("saveTweet:article-skip", { message: formatError(error) });
     }
   }
@@ -621,44 +617,17 @@ async function saveTweet(input = {}, tabId) {
     attachments: attachments.length ? attachments : undefined
   });
 
-  debugLog("saveTweet:done", { memoName: created?.name, attachments: attachments.length });
-  return created;
+  debugLog("saveTweet:done", { memoName: created?.name, attachments: attachments.length, articleSkipped });
+  return { memo: created, articleSkipped };
 }
 
 // ---------------------------------------------------------------------------
-// X 文章（Article）：FxTwitter API 抓取 + Draft.js blocks → Markdown
+// X 文章（Article）：Draft.js blocks → Markdown（全文由 content script 抓取）
 // ---------------------------------------------------------------------------
-
-const FXTWITTER_API = "https://api.fxtwitter.com";
-const FXTWITTER_TIMEOUT_MS = 10000;
 
 function extractStatusId(url) {
   const matched = String(url || "").match(/\/status(?:es)?\/(\d+)/);
   return matched ? matched[1] : "";
-}
-
-// 免登录取推文附带的文章全文。FxTwitter 响应里 tweet.article.content 就是
-// Draft.js 格式的完整正文（blocks + entityMap），无需打开文章页。
-async function fetchXArticle(tweetUrl) {
-  const statusId = extractStatusId(tweetUrl);
-  if (!statusId) {
-    return null;
-  }
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FXTWITTER_TIMEOUT_MS);
-  try {
-    const response = await fetch(`${FXTWITTER_API}/status/${statusId}`, {
-      headers: { Accept: "application/json" },
-      signal: controller.signal
-    });
-    if (!response.ok) {
-      throw new Error(`FxTwitter responded ${response.status}`);
-    }
-    const data = await response.json();
-    return data?.tweet?.article || null;
-  } finally {
-    clearTimeout(timer);
-  }
 }
 
 // entityMap 有两种形态：{"0": {type, data}} 或 [{"key": "0", "value": {type, data}}]，
@@ -924,16 +893,21 @@ function renderTweetMarkdown(tweet) {
   if (tweet.author) {
     lines.push(`**${tweet.author}**${tweet.authorHandle ? ` (${tweet.authorHandle})` : ""}`, "");
   }
-  if (tweet.text) {
+  // X 文章推文时间线上显示的正文就是文章 preview，有全文时省略以免第一段重复。
+  const articleMarkdown = tweet.article?.markdown || "";
+  const textIsArticlePreview =
+    Boolean(articleMarkdown) &&
+    Boolean(tweet.text) &&
+    articleMarkdown.startsWith(tweet.text.trim().slice(0, 40));
+  if (tweet.text && !textIsArticlePreview) {
     lines.push(tweet.text, "");
   }
-  if (tweet.article?.markdown) {
-    // 文章推文的卡片文字就是文章标题预览，有全文后不再重复。
+  if (articleMarkdown) {
     lines.push("---", "");
     if (tweet.article.title) {
       lines.push(`# ${tweet.article.title}`, "");
     }
-    lines.push(tweet.article.markdown.trim(), "");
+    lines.push(articleMarkdown.trim(), "");
   } else if (tweet.cardText) {
     lines.push(`> 📎 ${tweet.cardText}`, "");
   }
@@ -1220,7 +1194,6 @@ globalThis.__memosClipper = {
   renderImageMemoMarkdown,
   renderTweetMarkdown,
   renderXArticleMarkdown,
-  fetchXArticle,
   normalizeArticleEntityMap,
   extractStatusId,
   normalizeHost,
